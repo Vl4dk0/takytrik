@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import PadModel
 
@@ -21,7 +21,7 @@ public final class ConfigFile {
     public init(folder: URL) {
         url = folder.appending(path: "config.json")
         lastGood = folder.appending(path: "config.last-good.json")
-        config = (try? Config(data: Data(contentsOf: lastGood))) ?? .initial
+        config = (try? Self.config(from: Data(contentsOf: lastGood))) ?? .initial
 
         var failure: ConfigError?
         do {
@@ -46,7 +46,7 @@ public final class ConfigFile {
         var next = config
         change(&next)
         guard next != config else { return }
-        let problems = next.problems
+        let problems = next.problems + Self.iconProblems(in: next)
         guard problems.isEmpty else { throw ConfigError(problems: problems) }
         try save(next)
     }
@@ -76,7 +76,7 @@ public final class ConfigFile {
             let data = try Data(contentsOf: url)
             guard data != seen else { return }
             seen = data
-            let next = try Config(data: data)
+            let next = try Self.config(from: data)
             error = nil
             config = next
             keep(data)
@@ -90,6 +90,17 @@ public final class ConfigFile {
             seen = nil
             self.error = Self.configError(error)
         }
+    }
+
+    private static func config(from data: Data) throws -> Config {
+        let config = try Config(data: data)
+        let problems = iconProblems(in: config)
+        guard problems.isEmpty else { throw ConfigError(problems: problems) }
+        return config
+    }
+
+    private static func iconProblems(in config: Config) -> [ConfigProblem] {
+        config.iconProblems { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil }
     }
 
     /// The copy is a spare for the next launch. A failure to write it leaves the config file usable.

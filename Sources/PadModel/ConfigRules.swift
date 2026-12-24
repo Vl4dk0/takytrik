@@ -26,6 +26,24 @@ extension Config {
         return problems
     }
 
+    /// Icons that are not SF Symbols. Only the UI frameworks know the names, so the caller answers.
+    public func iconProblems(isSymbol: (String) -> Bool) -> [ConfigProblem] {
+        let layouts = [("everything", everything)] + apps.map { ("apps\(Self.quoted($0.app))", $0.layout) }
+        return layouts.flatMap { path, layout -> [ConfigProblem] in
+            let buttons: [(String, String?)] = (layout.buttons ?? []).enumerated().map { index, button in
+                ("\(path).buttons[\(index)].icon", button.customIcon)
+            }
+            let sliders: [(String, String?)] = Edge.allCases.map { edge in
+                let icon: String? = if case .set(.custom(let slider)) = layout[edge] { slider.icon } else { nil }
+                return ("\(path).\(edge.rawValue).icon", icon)
+            }
+            return (buttons + sliders).compactMap { place, icon in
+                guard let icon, !isSymbol(icon) else { return nil }
+                return ConfigProblem(path: place, message: "no SF Symbol has the name \"\(icon)\"")
+            }
+        }
+    }
+
     static func quoted(_ key: String) -> String { "[\"\(key)\"]" }
 
     private func problems(in layout: Layout, at path: String) -> [ConfigProblem] {

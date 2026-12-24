@@ -50,6 +50,22 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
 }
 
 @MainActor
+@Test func anUnknownIconIsAnErrorWithItsPlace() throws {
+    let folder = try temporaryFolder()
+    var config = Config.initial
+    config.apps[0].layout.buttons?[1].customIcon = "no.such.symbol"
+    let slider = CustomSlider(decrease: .named(.undo), increase: .named(.redo), icon: "star")
+    config.everything.bottom = .set(.custom(slider))
+    try config.fileData().write(to: folder.appending(path: "config.json"))
+    #expect(
+        ConfigFile(folder: folder).error?.problems == [
+            ConfigProblem(
+                path: #"apps["com.apple.Safari"].buttons[1].icon"#,
+                message: #"no SF Symbol has the name "no.such.symbol""#)
+        ])
+}
+
+@MainActor
 @Test func symlinkedFileStaysALinkAndIsWatched() async throws {
     let folder = try temporaryFolder()
     let dotfile = try temporaryFolder().appending(path: "trackpad.json")
