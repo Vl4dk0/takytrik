@@ -1,0 +1,78 @@
+import AppKit
+import PadModel
+import PadViews
+import SwiftUI
+import Testing
+
+@testable import Overlay
+
+/// Writes what the indicator and the pad look like to `.build/snapshots/`, to compare with the reference pictures.
+@Test func snapshots() throws {
+    let folder = URL(filePath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: ".build/snapshots")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+    let config = Config.initial
+    let everything = config.resolved(for: nil)
+    let safari = config.resolved(for: "com.apple.Safari")
+    let circle = (0...48).map { step in
+        let angle = Double(step) / 48 * 2 * .pi
+        return CGPoint(x: 62 + 17 * sin(angle), y: 38 + 17 * cos(angle))
+    }
+
+    func state(_ layout: ResolvedLayout, _ events: [(PadEvent, Double?)]) -> IndicatorState {
+        var state = IndicatorState()
+        _ = state.apply(.opened(layout), level: nil)
+        for (event, level) in events { _ = state.apply(event, level: level) }
+        return state
+    }
+    let slider = state(everything, [(.sliderBegan(.left, .named(.brightness)), 0.8)])
+    let button = state(everything, [(.buttonTouched(1), nil)])
+    var drawn: [(PadEvent, Double?)] = [(.strokeBegan(pad: PadView.builtInSize), nil)]
+    drawn += circle.map { (.strokeMoved($0), nil) }
+    let matched = state(everything, drawn + [(.shapeMatched("Circle", .named(.missionControl)), nil)])
+    let unknown = state(everything, drawn + [(.shapeUnknown, nil)])
+    let scroll = state(safari, [(.sliderBegan(.left, .named(.scroll)), nil)])
+    let pad = state(everything, [(.sliderBegan(.right, .named(.volume)), 0.77)])
+
+    let views: [(String, AnyView)] = [
+        (
+            "pills",
+            AnyView(
+                VStack(spacing: 20) {
+                    ForEach([matched, slider, button, unknown, scroll].indices, id: \.self) { index in
+                        IndicatorView(style: .small, state: [matched, slider, button, unknown, scroll][index])
+                    }
+                }
+                .padding(40)
+                .background(Color(red: 0.3, green: 0.28, blue: 0.55))
+            )
+        ),
+        ("pad-mode-slider", AnyView(IndicatorView(style: .pad, state: pad).padding(30).background(.gray))),
+        ("pad-mode-shape", AnyView(IndicatorView(style: .pad, state: matched).padding(30).background(.gray))),
+        ("pad-everything", AnyView(PadView(layout: everything).frame(width: 964))),
+        ("pad-safari", AnyView(PadView(layout: safari, highlighted: .button(3)).frame(width: 964))),
+    ]
+    for (name, view) in views {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
+        renderer.scale = 2
+        let image = try #require(renderer.cgImage)
+        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        try png.write(to: folder.appending(path: "\(name).png"))
+    }
+}
+
+@Test func theMarkFollowsTheFinger() {
+    var state = IndicatorState()
+    #expect(state.apply(.sliderBegan(.left, .named(.volume)), level: 0.4) == nil)
+    _ = state.apply(.sliderMoved(.left, .named(.volume), .fraction(0.1)), level: 0.5)
+    #expect(state.apply(.sliderEnded(.left, .named(.volume)), level: nil) != nil)
+    guard case .slider(_, _, let level, _) = state.mark else { return #expect(Bool(false), "no slider") }
+    #expect(level == 0.5)
+
+    // A press without a drawing leaves nothing behind.
+    _ = state.apply(.strokeBegan(pad: PadView.builtInSize), level: nil)
+    _ = state.apply(.cancelled, level: nil)
+    #expect(state.mark == nil)
+}
