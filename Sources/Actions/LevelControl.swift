@@ -18,7 +18,12 @@ struct LevelControl {
         let selector = kAudioHardwareServiceDeviceProperty_VirtualMainVolume
         return LevelControl(
             read: { device.read(selector, Float32(0)) },
-            write: { device.write(selector, Float32($0)) })
+            write: { level in
+                guard device.write(selector, Float32(level)) else { return false }
+                // The volume keys of the keyboard end the mute too.
+                if level > 0 { device.unmute() }
+                return true
+            })
     }
 
     /// The brightness of the display under the pointer.
@@ -89,6 +94,12 @@ struct AudioOutput {
             let muted: UInt32 = read(kAudioDevicePropertyMute, 0),
             write(kAudioDevicePropertyMute, UInt32(muted == 0 ? 1 : 0))
         else { return log.error("the sound output cannot be muted") }
+    }
+
+    func unmute() {
+        guard isSettable(kAudioDevicePropertyMute), let muted: UInt32 = read(kAudioDevicePropertyMute, 0), muted != 0
+        else { return }
+        if !write(kAudioDevicePropertyMute, UInt32(0)) { log.error("the sound output stays muted") }
     }
 
     func isSettable(_ selector: AudioObjectPropertySelector) -> Bool {
