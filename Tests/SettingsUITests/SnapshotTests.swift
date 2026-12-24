@@ -66,17 +66,25 @@ private func snapshot(
         }
     }
     try snapshot(
-        VStack {
-            BrokenConfigBanner(
-                error: ConfigError(problems: [
-                    ConfigProblem(path: "everything.buttons[2].action", message: "unknown action \"relaod\"")
-                ]),
-                url: model.file.url,
-                restore: {}
-            )
-            ActionPicker(current: .named(.copy), choose: { _ in })
-        },
-        "broken-and-picker",
-        size: CGSize(width: 980, height: 520)
+        ActionPicker(current: .named(.copy), choose: { _ in }),
+        "picker",
+        size: CGSize(width: 280, height: 400)
     )
+    for isAllowed in [false, true] {
+        try snapshot(
+            PermissionView(isAllowed: isAllowed, key: model.config.key, close: {}),
+            isAllowed ? "permission-allowed" : "permission-missing",
+            size: CGSize(width: 380, height: 260)
+        )
+    }
+
+    let broken = String(decoding: try model.config.fileData(), as: UTF8.self)
+        .replacing("\"edit.copy\"", with: "\"edit.cpoy\"")
+    try Data(broken.utf8).write(to: model.file.url)
+    // An edit reads the file first, and the file stays as it is.
+    model.edit { $0.indicator = .none }
+    model.failure = nil
+    #expect(model.isReadOnly)
+    model.tab = .pad
+    try window("broken")
 }

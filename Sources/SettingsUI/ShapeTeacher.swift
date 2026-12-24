@@ -13,20 +13,20 @@ public final class ShapeTeacher {
     private(set) var stroke: [CGPoint] = []
     /// Size of the pad in millimetres, as of the last drawing.
     private(set) var pad = CGSize(width: 124.8, height: 76.8)
-    /// The last drawing did not agree with the samples and was dropped.
-    private(set) var wasDifferent = false
+    /// The last drawing was too small or did not agree with the samples.
+    private(set) var wasRejected = false
     private var known = ShapeRecognizer(shapes: [:])
 
     public init() {}
 
     /// A known shape that a sample is taken for.
-    var similarShape: String? { samples.lazy.compactMap(known.match).first }
+    var similarShape: String? { samples.lazy.compactMap(known.lookalike).first }
 
     func start(replacing name: String?, among shapes: [String: PadModel.Shape]) {
         known = ShapeRecognizer(shapes: shapes.filter { $0.key != name }.mapValues(\.samples))
         samples = []
         stroke = []
-        wasDifferent = false
+        wasRejected = false
         isTeaching = true
     }
 
@@ -37,7 +37,7 @@ public final class ShapeTeacher {
 
     func removeLast() {
         _ = samples.popLast()
-        wasDifferent = false
+        wasRejected = false
     }
 
     public func handle(_ event: PadEvent) {
@@ -61,7 +61,7 @@ public final class ShapeTeacher {
         defer { stroke = [] }
         guard stroke.count >= 2, samples.count < PadModel.Shape.sampleCount else { return }
         let sample = Stroke(points: stroke)
-        wasDifferent = !samples.isEmpty && !ShapeRecognizer.agrees(sample, with: samples)
-        if !wasDifferent { samples.append(sample) }
+        wasRejected = !ShapeRecognizer.agrees(sample, with: samples)
+        if !wasRejected { samples.append(sample) }
     }
 }

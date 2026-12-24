@@ -8,6 +8,7 @@ struct PadZone: View {
     let drawing: PadDrawing
     let frame: CGRect
     let isHighlighted: Bool
+    let isInherited: Bool
     let level: Double?
     let select: ((PadGeometry.Zone) -> Void)?
 
@@ -20,7 +21,9 @@ struct PadZone: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(name)
+            .accessibilityValue(isInherited ? "From Everything" : "")
             .accessibilityAddTraits(isHighlighted ? .isSelected : [])
+            .help(isInherited ? "\(name), from Everything" : name)
         } else {
             face
                 .accessibilityElement(children: .ignore)
@@ -62,7 +65,12 @@ struct PadZone: View {
                         .strokeBorder(PadPalette.highlight, lineWidth: 4 * drawing.unit)
                 }
             }
-            shape.strokeBorder(PadPalette.hairline, lineWidth: 2 * drawing.unit)
+            if isInherited {
+                shape.fill(PadPalette.pad.opacity(0.5))
+                    .strokeBorder(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            } else {
+                shape.strokeBorder(PadPalette.hairline, lineWidth: 2 * drawing.unit)
+            }
         }
         .foregroundStyle(.white)
     }

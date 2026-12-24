@@ -25,7 +25,15 @@ public struct ShapeRecognizer: Sendable {
         return best.name
     }
 
-    /// Whether a sample shows the same shape as the samples taught before it.
+    /// The taught shape closest to the stroke, also when others are equally close. A new shape with this stroke would
+    /// be mixed up with it. `nil` when none is close.
+    public func lookalike(of stroke: Stroke) -> String? {
+        guard let drawing = Drawing(stroke) else { return nil }
+        let scores = shapes.map { (name: $0.name, score: $0.template.score(drawing)) }
+        return scores.filter { $0.score >= Self.accepted }.max { $0.score < $1.score }?.name
+    }
+
+    /// Whether a sample is large enough and shows the same shape as the samples taught before it.
     public static func agrees(_ sample: Stroke, with samples: [Stroke]) -> Bool {
         guard let drawing = Drawing(sample) else { return false }
         return samples.isEmpty || Template(samples: samples).score(drawing) >= accepted

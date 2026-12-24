@@ -27,3 +27,21 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     }
     #expect(teacher.samples == Array(repeating: Stroke(points: line), count: PadModel.Shape.sampleCount))
 }
+
+@Test func teacherUsesTheRealRecognizer() throws {
+    let shapes = Config.initial.shapes
+    let circle = try #require(shapes["Circle"]).samples
+    let teacher = ShapeTeacher()
+    teacher.start(replacing: nil, among: shapes)
+    draw([CGPoint(x: 40, y: 30), CGPoint(x: 43, y: 30)], on: teacher)
+    #expect(teacher.wasRejected && teacher.samples.isEmpty)
+
+    draw(circle[0].points, on: teacher)
+    #expect(teacher.similarShape == "Circle")
+    draw((0...20).map { CGPoint(x: 40 + Double($0) * 2, y: 30) }, on: teacher)
+    #expect(teacher.wasRejected && teacher.samples.count == 1)
+
+    teacher.start(replacing: "Circle", among: shapes)
+    draw(circle[0].points, on: teacher)
+    #expect(teacher.similarShape == nil)
+}

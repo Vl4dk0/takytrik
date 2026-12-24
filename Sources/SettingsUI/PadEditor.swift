@@ -2,24 +2,21 @@ import PadModel
 import PadViews
 import SwiftUI
 
-/// The pad drawing with a click target on each part, and a way into the parts that are off.
+/// The pad, where a click on a part selects it, and a way into the parts that are off.
 struct PadEditor: View {
-    /// The built-in trackpad of a 14-inch MacBook Pro, in millimetres.
-    private static let pad = CGSize(width: 124.8, height: 76.8)
-
     let model: SettingsModel
 
     var body: some View {
         let layout = model.config.resolved(for: model.app)
         VStack(spacing: 12) {
-            PadView(layout: layout, highlighted: highlighted)
-                .aspectRatio(Self.pad.width / Self.pad.height, contentMode: .fit)
-                .accessibilityHidden(true)
-                .overlay {
-                    GeometryReader { proxy in
-                        zones(layout, scale: proxy.size.width / Self.pad.width)
+            PadView(layout: layout, highlighted: highlighted, inherited: inherited(layout)) { zone in
+                model.part =
+                    switch zone {
+                    case .button(let index): .button(index)
+                    case .slider(let edge): .slider(edge)
+                    case .middle: .shapes
                     }
-                }
+            }
             HStack {
                 if layout.buttons.count < Layout.maxButtons {
                     Button("Add Button", systemImage: "plus") { addButton() }
@@ -49,52 +46,14 @@ struct PadEditor: View {
         }
     }
 
-    private func zones(_ layout: ResolvedLayout, scale: Double) -> some View {
-        let geometry = PadGeometry(size: Self.pad, layout: layout)
+    /// The parts that the layout of an app takes from Everything.
+    private func inherited(_ layout: ResolvedLayout) -> Set<PadGeometry.Zone> {
+        guard model.app != nil else { return [] }
         let own = model.config.layout(for: model.app)
-        let isApp = model.app != nil
-        let inheritsShapes = isApp && layout.shapes.allSatisfy { own[shape: $0.name] == .inherit }
-        // The pad counts y from the near edge, the screen from the top.
-        func frame(_ rect: CGRect) -> CGRect {
-            CGRect(
-                x: rect.minX * scale,
-                y: (Self.pad.height - rect.maxY) * scale,
-                width: rect.width * scale,
-                height: rect.height * scale
-            )
-        }
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(zip(geometry.buttons, layout.buttons).enumerated()), id: \.offset) { index, pair in
-                PadZone(
-                    name: "Button \(index + 1), \(pair.1.label)",
-                    frame: frame(pair.0),
-                    isInherited: isApp && own.buttons == nil,
-                    isSelected: model.part == .button(index)
-                ) {
-                    model.part = .button(index)
-                }
-            }
-            ForEach(PadModel.Edge.allCases, id: \.self) { edge in
-                if let rect = geometry.sliders[edge], let slider = layout.sliders[edge] {
-                    PadZone(
-                        name: "\(edge.rawValue.capitalized) slider, \(slider.label)",
-                        frame: frame(rect),
-                        isInherited: isApp && own[edge] == .inherit,
-                        isSelected: model.part == .slider(edge)
-                    ) {
-                        model.part = .slider(edge)
-                    }
-                }
-            }
-            PadZone(
-                name: "Drawing area, shapes",
-                frame: frame(geometry.middle),
-                isInherited: inheritsShapes,
-                isSelected: model.part == .shapes
-            ) {
-                model.part = .shapes
-            }
-        }
+        var zones = Set(PadModel.Edge.allCases.filter { own[$0] == .inherit }.map(PadGeometry.Zone.slider))
+        if own.buttons == nil { zones.formUnion(layout.buttons.indices.map(PadGeometry.Zone.button)) }
+        if layout.shapes.allSatisfy({ own[shape: $0.name] == .inherit }) { zones.insert(.middle) }
+        return zones
     }
 
     private func addButton() {

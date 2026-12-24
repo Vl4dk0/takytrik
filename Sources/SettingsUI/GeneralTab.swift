@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import PadModel
 import ServiceManagement
 import SwiftUI
@@ -8,7 +7,7 @@ struct GeneralTab: View {
     let model: SettingsModel
 
     @State private var isLoginItem = SMAppService.mainApp.status == .enabled
-    @State private var isAllowed = AXIsProcessTrusted()
+    @State private var isAllowed = AccessibilityPermission.isAllowed
     @State private var loginFailure: String?
 
     var body: some View {
@@ -47,7 +46,7 @@ struct GeneralTab: View {
             }
             Section("Permission") {
                 LabeledContent {
-                    Button("Open System Settings", action: openAccessibilitySettings)
+                    Button("Open System Settings", action: AccessibilityPermission.request)
                 } label: {
                     Label(
                         isAllowed ? "Accessibility is allowed" : "Accessibility is not allowed. The pad cannot work.",
@@ -96,7 +95,7 @@ struct GeneralTab: View {
 
     private func refresh() {
         isLoginItem = SMAppService.mainApp.status == .enabled
-        isAllowed = AXIsProcessTrusted()
+        isAllowed = AccessibilityPermission.isAllowed
     }
 
     private func setLoginItem(_ isOn: Bool) {
@@ -111,10 +110,5 @@ struct GeneralTab: View {
             loginFailure = error.localizedDescription
         }
         refresh()
-    }
-
-    private func openAccessibilitySettings() {
-        let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        if let url = URL(string: pane) { NSWorkspace.shared.open(url) }
     }
 }

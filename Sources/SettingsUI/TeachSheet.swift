@@ -36,9 +36,14 @@ struct TeachSheet: View {
                 Button("Redo Last", action: teacher.removeLast)
                     .disabled(teacher.samples.isEmpty)
             }
-            if teacher.wasDifferent {
-                Label("That drawing is not like the others. Draw it again.", systemImage: "arrow.counterclockwise")
-                    .foregroundStyle(.red)
+            if teacher.wasRejected {
+                Label(
+                    teacher.samples.isEmpty
+                        ? "That drawing is too small. Draw it again."
+                        : "That drawing is not like the others. Draw it again.",
+                    systemImage: "arrow.counterclockwise"
+                )
+                .foregroundStyle(.red)
             }
             if let similar = teacher.similarShape {
                 Label(
