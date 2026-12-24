@@ -209,15 +209,7 @@ final class EventTaps: Sendable {
         }
         guard event.getIntegerValueField(.eventSourceUserData) != SyntheticEvent.tag, !pointers.isFromMouse(event)
         else { return true }
-        switch core.run({ $0.pointer(kind, at: $1) }) {
-        case .pass:
-            return true
-        case .strip(let keys):
-            event.flags = HoldKey.removing(keys, from: event.flags)
-            return true
-        case .drop:
-            return false
-        }
+        return core.run { $0.pointer(kind, at: $1) } == .pass
     }
 
     // MARK: Input thread, taps

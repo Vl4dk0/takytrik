@@ -37,25 +37,5 @@ extension HoldKey {
         }
     }
 
-    /// The flag that apps read. The left and the right key share it.
-    private var sharedFlag: UInt64 {
-        switch self {
-        case .leftCommand, .rightCommand: CGEventFlags.maskCommand.rawValue
-        case .leftOption, .rightOption: CGEventFlags.maskAlternate.rawValue
-        case .leftControl, .rightControl: CGEventFlags.maskControl.rawValue
-        case .leftShift, .rightShift: CGEventFlags.maskShift.rawValue
-        case .fn: CGEventFlags.maskSecondaryFn.rawValue
-        }
-    }
-
     func isDown(in flags: CGEventFlags) -> Bool { flags.rawValue & ownFlag != 0 }
-
-    /// The flags as they are without these keys. A shared flag stays while the key on the other side is down.
-    static func removing(_ keys: Set<HoldKey>, from flags: CGEventFlags) -> CGEventFlags {
-        var result = CGEventFlags(rawValue: keys.reduce(flags.rawValue) { $0 & ~$1.ownFlag })
-        for key in keys where !allCases.contains(where: { $0.sharedFlag == key.sharedFlag && $0.isDown(in: result) }) {
-            result.remove(CGEventFlags(rawValue: key.sharedFlag))
-        }
-        return result
-    }
 }

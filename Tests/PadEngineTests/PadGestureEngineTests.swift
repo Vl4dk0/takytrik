@@ -6,7 +6,6 @@ import Testing
 
 /// Buttons: previous, play/pause, next. Sliders: brightness left, volume right. Shapes: the four of the first config.
 private let layout = Config.initial.resolved(for: nil)
-private let circle = layout.shapes.first { $0.name == "Circle" }!.samples[0]
 
 private func events(_ input: TraceBuilder) -> [PadEvent] {
     var engine = PadGestureEngine(layout: layout)
@@ -83,18 +82,15 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
     let drawing = TraceBuilder().hold().touch(40, 30).move(to: 60, 30).touch(80, 30, finger: 2)
     let after = drawing.lift(finger: 2).move(to: 60, 50).lift()
     #expect(results(after) == ["cancelled"])
+    let still = TraceBuilder().hold().touch(30, 30).wait(0.7).touch(60, 70, finger: 2).lift(finger: 2)
+    #expect(results(still).isEmpty)
     #expect(results(after.touch(60, 70).lift()) == ["cancelled", "button 1"])
 }
 
-@Test func palmsAndRestingFingersDoNotCount() {
+@Test func aPalmDoesNotCount() {
     let palm = TraceBuilder().hold().touch(122, 30, size: 25).move(to: 122, 60)
     #expect(results(palm).isEmpty)
     #expect(results(palm.touch(60, 70, finger: 2).lift(finger: 2)) == ["button 1"])
-
-    let thumb = TraceBuilder().hold().touch(30, 8).wait(0.7)
-    let stroke = thumb.touch(circle.points[0].x, circle.points[0].y, finger: 2)
-    let drawn = circle.points.dropFirst().reduce(stroke) { $0.move(to: $1.x, $1.y, finger: 2, seconds: 0.02) }
-    #expect(results(drawn.lift(finger: 2)) == ["shape Circle"])
 }
 
 @Test func aButtonFiresOnLiftAfterAShortStillTouch() {
@@ -147,19 +143,13 @@ private func rule(_ input: TraceBuilder, after delay: Double = 0) -> PointerRule
     let tap = TraceBuilder().hold().touch(20, 70).lift()
     #expect(rule(tap, after: 0.05) == .block)
     #expect(rule(tap, after: 0.2) == .pass)
-    #expect(rule(tap.wait(0.2).press()) == .block)
-    #expect(rule(tap.wait(0.2).press().press()) == .pass)
-    #expect(rule(tap.release().wait(0.2).press()) == .block, "tap to click can come after the key is up")
-    #expect(rule(tap.release().wait(0.6).press()) == .pass)
-    #expect(rule(tap.release().touch(60, 30).press()) == .pass, "a finger that landed since clicks by itself")
 }
 
-@Test func aStillPressInTheMiddleIsAClickWithoutTheKey() {
+@Test func aStillPressInTheMiddleIsAClick() {
     let press = TraceBuilder().hold().touch(60, 30).press()
-    #expect(rule(press) == .passWithoutHeldKey)
+    #expect(rule(press) == .pass)
     let drag = press.move(to: 90, 30)
-    #expect(rule(drag) == .passWithoutHeldKey)
+    #expect(rule(drag) == .pass)
     #expect(results(drag.lift()).isEmpty)
-    #expect(rule(TraceBuilder().hold().touch(60, 30).lift().wait(0.1).press()) == .passWithoutHeldKey)
     #expect(rule(TraceBuilder().hold().touch(60, 30).move(to: 80, 30).press()) == .block)
 }

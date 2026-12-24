@@ -40,5 +40,4 @@ private struct RecordingEngine: GestureEngine {
     }
 
     func pointerRule(at time: TimeInterval) -> PointerRule { .pass }
-    func expectsLateClick(at time: TimeInterval) -> Bool { false }
 }

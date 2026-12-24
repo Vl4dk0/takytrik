@@ -39,7 +39,7 @@ struct Claim {
         if case .click = gesture { true } else { false }
     }
 
-    var pointerRule: PointerRule { isClick ? .passWithoutHeldKey : .block }
+    var pointerRule: PointerRule { isClick ? .pass : .block }
 
     /// What ends the series of events that the gesture began.
     var cancellation: [PadEvent] {

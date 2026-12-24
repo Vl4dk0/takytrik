@@ -15,16 +15,6 @@ struct Finger {
         self.landedAt = landedAt
         position = landing
     }
-
-    /// A finger that lies still since its landing.
-    func isResting(at time: TimeInterval) -> Bool {
-        travel < Limit.restTravel && time - landedAt > Limit.restTime
-    }
-
-    /// Whether it is a finger in the sense of "one finger" and "two fingers".
-    func counts(at time: TimeInterval) -> Bool {
-        !isPalm && !isResting(at: time)
-    }
 }
 
 extension CGPoint {

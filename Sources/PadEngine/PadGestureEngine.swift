@@ -4,8 +4,7 @@ import PadModel
 /// The state machine of the pad.
 ///
 /// While the key is held, one finger that lands works the pad and its zone is that of the landing. A second finger,
-/// a finger that moves and was down before the key, or a typed key gives the pad back to macOS. A palm and a resting
-/// finger do not count as fingers.
+/// a finger that was down before the key, or a typed key gives the pad back to macOS. A palm does not count as a finger.
 public struct PadGestureEngine: GestureEngine {
     private var layout: ResolvedLayout
 
@@ -15,8 +14,6 @@ public struct PadGestureEngine: GestureEngine {
     private var hold: Hold?
     /// Moves that arrive shortly after the finger of the pad lifted still belong to it.
     private var lingerEnd = -TimeInterval.infinity
-    private var lateClick: LateClick?
-    private var press: (time: TimeInterval, rule: PointerRule)?
 
     public init(layout: ResolvedLayout) {
         self.layout = layout
@@ -40,31 +37,25 @@ public struct PadGestureEngine: GestureEngine {
 
     public mutating func process(_ event: InputEvent) -> [PadEvent] {
         switch event.kind {
-        case .holdBegan: beginHold(at: event.time)
+        case .holdBegan: beginHold()
         case .holdEnded: endHold()
         case .keyTyped: typeKey()
-        case .pressed: pressDown(at: event.time)
+        case .pressed: pressDown()
         case .touches(let frame): touch(frame, at: event.time)
         }
     }
 
     public func pointerRule(at time: TimeInterval) -> PointerRule {
-        if let press, press.time == time { return press.rule }
-        return switch hold?.phase {
+        switch hold?.phase {
         case .claimed(let claim): claim.pointerRule
         case .idle: time < lingerEnd ? .block : .pass
         case .system, .typed, nil: .pass
         }
     }
 
-    public func expectsLateClick(at time: TimeInterval) -> Bool {
-        lateClick.map { time <= $0.end } ?? false
-    }
-
-    private mutating func beginHold(at time: TimeInterval) -> [PadEvent] {
+    private mutating func beginHold() -> [PadEvent] {
         guard hold == nil else { return [] }
-        let isBusy = fingers.values.contains { $0.counts(at: time) }
-        hold = Hold(phase: isBusy ? .system : .idle)
+        hold = Hold(phase: fingers.values.allSatisfy(\.isPalm) ? .idle : .system)
         lingerEnd = -.infinity
         return [.opened(layout)]
     }
@@ -84,23 +75,12 @@ public struct PadGestureEngine: GestureEngine {
         return hold.cancellation + [.closed]
     }
 
-    private mutating func pressDown(at time: TimeInterval) -> [PadEvent] {
-        var rule = PointerRule.pass
-        switch hold?.phase {
-        case .claimed(var claim):
-            claim.isPressed = true
-            // A press on a finger that rests in the middle is a normal click.
-            if case .touching = claim.gesture { claim.gesture = .click }
-            rule = claim.pointerRule
-            hold?.phase = .claimed(claim)
-        case .idle, .typed, nil:
-            // Tap to click sends its click after the finger lifted.
-            if let lateClick, time <= lateClick.end { rule = lateClick.rule }
-            lateClick = nil
-        case .system:
-            break
-        }
-        press = (time, rule)
+    private mutating func pressDown() -> [PadEvent] {
+        guard case .claimed(var claim) = hold?.phase else { return [] }
+        claim.isPressed = true
+        // A press on a finger that has not moved in the middle is a click with the held key.
+        if case .touching = claim.gesture { claim.gesture = .click }
+        hold?.phase = .claimed(claim)
         return []
     }
 
@@ -117,15 +97,13 @@ public struct PadGestureEngine: GestureEngine {
             fingers[contact.id] = finger
         }
         let landed = Set(fingers.keys).subtracting(before.keys)
-        // A press under a finger that landed since is a click of its own.
-        if !landed.isEmpty { lateClick = nil }
         guard var hold else { return [] }
         defer { self.hold = hold }
 
         var events: [PadEvent] = []
 
         if case .claimed(let claim) = hold.phase {
-            let others = fingers.filter { $0.key != claim.id && $0.value.counts(at: time) }.map(\.key)
+            let others = fingers.filter { $0.key != claim.id && !$0.value.isPalm }
             if let finger = fingers[claim.id], !finger.isPalm {
                 if others.isEmpty {
                     var claim = claim
@@ -134,10 +112,7 @@ public struct PadGestureEngine: GestureEngine {
                     return events
                 }
                 events = claim.cancellation
-                // A resting finger gives the pad to the finger that lands next to it.
-                let takesOver =
-                    finger.isResting(at: time) && !claim.isClick && others.count == 1 && landed.contains(others[0])
-                hold.phase = takesOver ? .idle : .system
+                hold.phase = .system
             } else if fingers[claim.id] == nil, others.isEmpty, let finger = before[claim.id] {
                 events =
                     gap > Limit.lostLift
@@ -153,7 +128,7 @@ public struct PadGestureEngine: GestureEngine {
         case .system:
             if fingers.values.allSatisfy(\.isPalm) { hold.phase = .idle }
         case .idle:
-            let down = fingers.filter { $0.value.counts(at: time) }.map(\.key)
+            let down = fingers.filter { !$0.value.isPalm }.map(\.key)
             guard !down.isEmpty else { break }
             // Only a finger that lands alone works the pad.
             guard down.count == 1, landed.contains(down[0]), let finger = fingers[down[0]] else {
@@ -172,12 +147,7 @@ public struct PadGestureEngine: GestureEngine {
 
     private mutating func lift(_ claim: Claim, _ finger: Finger, at time: TimeInterval) -> [PadEvent] {
         if !claim.isClick { lingerEnd = time + Limit.linger }
-        let age = time - finger.landedAt
-        if !claim.isPressed, age <= Limit.tapTime, finger.travel < Limit.drawStart {
-            let isMiddle = if case .touching = claim.gesture { true } else { false }
-            lateClick = LateClick(end: time + Limit.lateClick, rule: isMiddle ? .passWithoutHeldKey : .block)
-        }
-        return claim.finish(age: age, layout: layout)
+        return claim.finish(age: time - finger.landedAt, layout: layout)
     }
 }
 
@@ -207,10 +177,5 @@ extension PadGestureEngine {
         case system
         /// A typed key closed the pad until the next hold.
         case typed
-    }
-
-    private struct LateClick {
-        let end: TimeInterval
-        let rule: PointerRule
     }
 }

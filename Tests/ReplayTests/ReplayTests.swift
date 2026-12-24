@@ -6,7 +6,7 @@ import Testing
 
 /// Each trace is `Traces/<name>.jsonl`, and `<name>.expected.txt` holds the lines that `FakeRunner` logs for it.
 @Test(arguments: [
-    "safari-reload", "safari-switch-tabs", "volume-up", "circle-mission-control", "music-resting-thumb",
+    "safari-reload", "safari-switch-tabs", "volume-up", "circle-mission-control",
     "two-finger-scroll", "pointing-then-copy",
 ])
 func replay(name: String) async throws {

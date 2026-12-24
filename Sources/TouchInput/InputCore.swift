@@ -13,13 +13,6 @@ struct InputCore {
         case up(button: Int64)
     }
 
-    enum Verdict: Equatable {
-        case pass
-        /// Pass it without the flags of these keys.
-        case strip(Set<HoldKey>)
-        case drop
-    }
-
     /// A touched pad that sends no frames for longer gives the pointer back until its next frame. The hold goes on,
     /// because the finger may only lie still.
     private static let longestSilence = 0.8
@@ -129,33 +122,25 @@ struct InputCore {
     /// The answer decides whether the pointer tap is on from this moment.
     mutating func needsPointerTap(at time: TimeInterval) -> Bool {
         let isNeeded =
-            hold.phase == .holding || engine.expectsLateClick(at: time)
+            hold.phase == .holding
             || (presses.values.contains(.block) && time < holdEnd + Self.releaseWait)
         if !isNeeded { presses = [:] }
         return isNeeded
     }
 
-    private func isPadSilent(at time: TimeInterval) -> Bool {
-        focus.active != nil && time - lastFrame > Self.longestSilence
+    /// A hold is on and the pad is not silent.
+    private func isPadInUse(at time: TimeInterval) -> Bool {
+        let isSilent = focus.active != nil && time - lastFrame > Self.longestSilence
+        return hold.phase == .holding && !isSilent
     }
 
-    mutating func pointer(_ event: PointerEvent, at time: TimeInterval) -> Verdict {
-        switch rule(for: event, at: time) {
-        case .pass: .pass
-        case .passWithoutHeldKey: .strip(hold.keys)
-        case .block: .drop
-        }
-    }
-
-    private mutating func rule(for event: PointerEvent, at time: TimeInterval) -> PointerRule {
+    mutating func pointer(_ event: PointerEvent, at time: TimeInterval) -> PointerRule {
         switch event {
         case .moved:
             return openRule(at: time)
         case .down(let button):
-            let isOfPad =
-                (hold.phase == .holding && !isPadSilent(at: time)) || engine.expectsLateClick(at: time)
-            if isOfPad { send(.pressed, at: time) }
-            let rule = isOfPad ? engine.pointerRule(at: time) : .pass
+            if isPadInUse(at: time) { send(.pressed, at: time) }
+            let rule = openRule(at: time)
             presses[button] = rule
             return rule
         case .dragged(let button):
@@ -169,7 +154,7 @@ struct InputCore {
 
     /// Outside a hold and under a silent pad the pointer belongs to macOS, whatever the engine says.
     private func openRule(at time: TimeInterval) -> PointerRule {
-        hold.phase == .holding && !isPadSilent(at: time) ? engine.pointerRule(at: time) : .pass
+        isPadInUse(at: time) ? engine.pointerRule(at: time) : .pass
     }
 
     private mutating func send(_ kind: InputEvent.Kind, at time: TimeInterval) {
