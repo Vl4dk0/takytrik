@@ -1,0 +1,82 @@
+import AppKit
+import ConfigStore
+import PadModel
+import SwiftUI
+import Testing
+
+@testable import SettingsUI
+
+/// Draws a view in a window that is never ordered on screen, so that AppKit controls appear too.
+private func snapshot(
+    _ view: some View, _ name: String, size: CGSize = CGSize(width: 980, height: 660), then: () -> Void = {}
+) throws {
+    let content = view.frame(width: size.width, height: size.height).background(Color(.windowBackgroundColor))
+    let host = NSHostingView(rootView: content)
+    host.frame = CGRect(origin: .zero, size: size)
+    let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+    then()
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+    let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+    host.cacheDisplay(in: host.bounds, to: image)
+    let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../.build/snapshots")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try #require(image.representation(using: .png, properties: [:]))
+        .write(to: folder.appending(path: "settings-\(name).png"))
+}
+
+@Test func rendersTheMainStates() throws {
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let model = SettingsModel(file: ConfigFile(folder: folder))
+    let teacher = ShapeTeacher()
+    func window(_ name: String) throws {
+        try snapshot(SettingsView(model: model, teacher: teacher), name)
+    }
+
+    model.part = .button(1)
+    try window("everything-button")
+    model.app = "com.apple.Safari"
+    model.part = .slider(.left)
+    try window("safari-slider")
+    model.app = "com.apple.finder"
+    model.part = .shapes
+    try window("finder-shapes")
+    model.edit { $0.addApp("com.apple.Preview") }
+    model.app = "com.apple.Preview"
+    model.part = .button(0)
+    try window("inherited")
+    model.tab = .shapes
+    try window("shapes")
+    model.tab = .general
+    try window("general")
+
+    try snapshot(
+        TeachSheet(model: model, teacher: teacher, replacing: nil),
+        "teach",
+        size: CGSize(width: 440, height: 480)
+    ) {
+        teacher.handle(.strokeBegan(pad: CGSize(width: 124.8, height: 76.8)))
+        for step in 0...30 {
+            teacher.handle(.strokeMoved(CGPoint(x: 30 + Double(step) * 2, y: 40 + 15 * sin(Double(step) / 5))))
+        }
+    }
+    try snapshot(
+        VStack {
+            BrokenConfigBanner(
+                error: ConfigError(problems: [
+                    ConfigProblem(path: "everything.buttons[2].action", message: "unknown action \"relaod\"")
+                ]),
+                url: model.file.url,
+                restore: {}
+            )
+            ActionPicker(current: .named(.copy), choose: { _ in })
+        },
+        "broken-and-picker",
+        size: CGSize(width: 980, height: 520)
+    )
+}
