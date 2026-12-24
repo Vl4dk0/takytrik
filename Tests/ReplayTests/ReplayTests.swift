@@ -5,7 +5,10 @@ import PadTesting
 import Testing
 
 /// Each trace is `Traces/<name>.jsonl`, and `<name>.expected.txt` holds the lines that `FakeRunner` logs for it.
-@Test(.disabled("PadGestureEngine is a stub"), arguments: ["safari-reload"])
+@Test(arguments: [
+    "safari-reload", "safari-switch-tabs", "volume-up", "circle-mission-control", "music-resting-thumb",
+    "two-finger-scroll", "pointing-then-copy",
+])
 func replay(name: String) async throws {
     let folder = try #require(Bundle.module.url(forResource: "Traces", withExtension: nil))
     let trace = try Trace(data: Data(contentsOf: folder.appending(path: "\(name).jsonl")))
