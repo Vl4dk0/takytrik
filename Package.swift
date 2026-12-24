@@ -41,7 +41,11 @@ let package = Package(
         .testTarget(name: "ActionsTests", dependencies: ["Actions"]),
         .testTarget(name: "PadViewsTests", dependencies: ["PadViews"], swiftSettings: ui),
         .testTarget(name: "OverlayTests", dependencies: ["Overlay"], swiftSettings: ui),
-        .testTarget(name: "SettingsUITests", dependencies: ["SettingsUI"], swiftSettings: ui),
+        .testTarget(
+            name: "SettingsUITests",
+            dependencies: ["SettingsUI", "PadEngine", "PadTesting"],
+            swiftSettings: ui
+        ),
         .testTarget(
             name: "ReplayTests",
             dependencies: ["PadModel", "PadEngine", "PadTesting"],

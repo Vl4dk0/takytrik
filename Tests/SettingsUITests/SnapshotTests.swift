@@ -63,6 +63,7 @@ private func snapshot(
         "teach",
         size: CGSize(width: 440, height: 480)
     ) {
+        teacher.isPadReady = true
         teacher.isTeaching = true
         teacher.handle(.strokeBegan(pad: CGSize(width: 124.8, height: 76.8)))
         for step in 0...30 {

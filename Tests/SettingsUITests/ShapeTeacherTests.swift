@@ -1,5 +1,7 @@
 import CoreGraphics
+import PadEngine
 import PadModel
+import PadTesting
 import Testing
 
 @testable import SettingsUI
@@ -38,14 +40,38 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     teacher.start(replacing: nil, among: shapes)
     teacher.isTeaching = true
     draw([CGPoint(x: 40, y: 30), CGPoint(x: 43, y: 30)], on: teacher)
-    #expect(teacher.wasRejected && teacher.samples.isEmpty)
+    #expect(teacher.refusal == .tooSmall && teacher.samples.isEmpty)
 
     draw(circle[0].points, on: teacher)
     #expect(teacher.similarShape == "Circle")
     draw((0...20).map { CGPoint(x: 40 + Double($0) * 2, y: 30) }, on: teacher)
-    #expect(teacher.wasRejected && teacher.samples.count == 1)
+    #expect(teacher.refusal == .different && teacher.samples.count == 1)
 
     teacher.start(replacing: "Circle", among: shapes)
     draw(circle[0].points, on: teacher)
     #expect(teacher.similarShape == nil)
+}
+
+@Test func drawingsStartAnywhereAndMissesAreExplained() throws {
+    let square = Stroke(
+        points: [(6, 72), (70, 72), (70, 10), (6, 10), (6, 70)].map { CGPoint(x: $0.0, y: $0.1) }
+    )
+    let teacher = ShapeTeacher()
+    teacher.start(replacing: nil, among: [:])
+    teacher.isTeaching = true
+    var engine = PadGestureEngine(layout: Config.initial.resolved(for: nil))
+    func run(_ input: TraceBuilder) {
+        for event in input.events.flatMap({ engine.process($0) }) { teacher.handle(event) }
+    }
+
+    run(TraceBuilder().hold().draw(square).release())
+    #expect(teacher.samples.isEmpty, "the button row takes a finger that lands on it")
+    #expect(teacher.refusal == .nothingDrawn)
+
+    _ = engine.setLayout(try #require(teacher.layout))
+    run(TraceBuilder().hold().draw(square).release())
+    #expect(teacher.samples.count == 1 && teacher.refusal == nil)
+
+    run(TraceBuilder().hold().touch(20, 20).move(to: 60, 60).release().lift())
+    #expect(teacher.samples.count == 1 && teacher.refusal == .cutShort && teacher.stroke.isEmpty)
 }

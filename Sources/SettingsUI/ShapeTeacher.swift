@@ -8,7 +8,23 @@ import PadModel
 @Observable
 public final class ShapeTeacher {
     public internal(set) var isTeaching = false {
-        didSet { if !isTeaching { stroke = [] } }
+        didSet {
+            guard !isTeaching else { return }
+            stroke = []
+            isHoldUnused = false
+        }
+    }
+
+    /// Whether the app gets input from the trackpad.
+    public var isPadReady = false
+
+    /// The layout of the pad during teaching. Without buttons and sliders a drawing can start anywhere, and an unused
+    /// part would swallow it without a word.
+    public var layout: ResolvedLayout? { isTeaching ? ResolvedLayout() : nil }
+
+    /// Why the last hold added no sample.
+    enum Refusal {
+        case nothingDrawn, cutShort, tooSmall, different
     }
 
     private(set) var samples: [Stroke] = []
@@ -16,8 +32,9 @@ public final class ShapeTeacher {
     private(set) var stroke: [CGPoint] = []
     /// Size of the pad in millimetres, as of the last drawing.
     private(set) var pad = CGSize(width: 124.8, height: 76.8)
-    /// The last drawing was too small or did not agree with the samples.
-    private(set) var wasRejected = false
+    private(set) var refusal: Refusal?
+    /// A hold is on and no drawing began in it.
+    private var isHoldUnused = false
     private var known = ShapeRecognizer(shapes: [:])
 
     public init() {}
@@ -30,26 +47,34 @@ public final class ShapeTeacher {
         known = ShapeRecognizer(shapes: shapes.filter { $0.key != name }.mapValues(\.samples))
         samples = []
         stroke = []
-        wasRejected = false
+        refusal = nil
     }
 
     func removeLast() {
         _ = samples.popLast()
-        wasRejected = false
+        refusal = nil
     }
 
     public func handle(_ event: PadEvent) {
         guard isTeaching else { return }
         switch event {
+        case .opened:
+            isHoldUnused = true
         case .strokeBegan(let size):
             pad = size
             stroke = []
+            refusal = nil
+            isHoldUnused = false
         case .strokeMoved(let point):
             stroke.append(point)
         case .shapeMatched, .shapeUnknown:
             take()
-        case .cancelled, .closed:
+        case .cancelled:
             stroke = []
+            refusal = .cutShort
+        case .closed:
+            if isHoldUnused { refusal = .nothingDrawn }
+            isHoldUnused = false
         default:
             break
         }
@@ -59,7 +84,10 @@ public final class ShapeTeacher {
         defer { stroke = [] }
         guard stroke.count >= 2, samples.count < PadModel.Shape.sampleCount else { return }
         let sample = Stroke(points: stroke)
-        wasRejected = !ShapeRecognizer.agrees(sample, with: samples)
-        if !wasRejected { samples.append(sample) }
+        if ShapeRecognizer.agrees(sample, with: samples) {
+            samples.append(sample)
+        } else {
+            refusal = samples.isEmpty ? .tooSmall : .different
+        }
     }
 }

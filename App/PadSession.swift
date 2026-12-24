@@ -18,7 +18,9 @@ final class PadSession {
 
     let file = ConfigFile(folder: .homeDirectory.appending(path: ".config/trackpad"))
     let teacher = ShapeTeacher()
-    private(set) var input = Input.permissionMissing
+    private(set) var input = Input.permissionMissing {
+        didSet { teacher.isPadReady = input == .running }
+    }
 
     private let monitor: TouchMonitor
     private let runner: SystemActionRunner
@@ -44,6 +46,7 @@ final class PadSession {
         }
         updates = [
             Task { await followConfig() },
+            Task { await followTeacher() },
             Task { await followFrontApp() },
             Task { await followPermission() },
         ]
@@ -57,7 +60,8 @@ final class PadSession {
     }
 
     private var frontLayout: ResolvedLayout {
-        file.config.resolved(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        teacher.layout
+            ?? file.config.resolved(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
     private func handle(_ timed: TimedPadEvent) async {
@@ -106,6 +110,10 @@ final class PadSession {
             monitor.setLayout(frontLayout)
             indicator.style = config.indicator
         }
+    }
+
+    private func followTeacher() async {
+        for await _ in Observations({ [teacher] in teacher.isTeaching }) { monitor.setLayout(frontLayout) }
     }
 
     private func followFrontApp() async {

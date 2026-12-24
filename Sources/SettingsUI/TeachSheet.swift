@@ -24,12 +24,20 @@ struct TeachSheet: View {
             }
             Text(
                 "Hold \(model.config.key.label) and draw the shape \(Shape.sampleCount) times "
-                    + "in the middle of the trackpad."
+                    + "with one finger. Later, start it in the middle of the trackpad."
             )
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             TeachCanvas(samples: teacher.samples, stroke: teacher.stroke, pad: teacher.pad)
                 .aspectRatio(teacher.pad.width / teacher.pad.height, contentMode: .fit)
+                .overlay {
+                    if let pause {
+                        Text(pause)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                    }
+                }
             HStack {
                 ForEach(0..<Shape.sampleCount, id: \.self) { index in
                     Image(systemName: index < teacher.samples.count ? "checkmark.circle.fill" : "circle")
@@ -41,14 +49,10 @@ struct TeachSheet: View {
                 Button("Redo Last", action: teacher.removeLast)
                     .disabled(teacher.samples.isEmpty)
             }
-            if teacher.wasRejected {
-                Label(
-                    teacher.samples.isEmpty
-                        ? "That drawing is too small. Draw it again."
-                        : "That drawing is not like the others. Draw it again.",
-                    systemImage: "arrow.counterclockwise"
-                )
-                .foregroundStyle(.red)
+            if let refusal = teacher.refusal {
+                Label(explanation(of: refusal), systemImage: "arrow.counterclockwise")
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let similar = teacher.similarShape {
                 Label(
@@ -74,6 +78,29 @@ struct TeachSheet: View {
     }
 
     private var finalName: String { replacing ?? name.trimmingCharacters(in: .whitespaces) }
+
+    /// Why the pad takes no drawing at this moment.
+    private var pause: String? {
+        if !teacher.isPadReady {
+            "The app gets no input from the trackpad. Its menu bar menu says why."
+        } else if !teacher.isTeaching {
+            "Paused while another window is in front."
+        } else {
+            nil
+        }
+    }
+
+    private func explanation(of refusal: ShapeTeacher.Refusal) -> String {
+        let key = model.config.key.label
+        return switch refusal {
+        case .nothingDrawn:
+            "No drawing arrived. Hold \(key) first, then draw with one finger without pressing the trackpad down."
+        case .cutShort:
+            "That drawing was too short or was stopped. Lift the finger within 5 seconds, before you let go of \(key)."
+        case .tooSmall: "That drawing is too small. Draw it again."
+        case .different: "That drawing is not like the others. Draw it again."
+        }
+    }
 
     private var isTaken: Bool { replacing == nil && model.config.shapes[finalName] != nil }
 
