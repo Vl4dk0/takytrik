@@ -9,7 +9,7 @@ struct AppInfo: Identifiable {
     init(bundleID: String) {
         id = bundleID
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            name = FileManager.default.displayName(atPath: url.path()).replacing(/\.app$/, with: "")
+            name = FileManager.default.displayName(atPath: url.path(percentEncoded: false)).replacing(/\.app$/, with: "")
             icon = NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
         } else {
             name = bundleID
