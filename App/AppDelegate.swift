@@ -1,3 +1,4 @@
+import Actions
 import AppKit
 import SettingsUI
 import SwiftUI
@@ -58,6 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The event taps end with the process, so quitting must not depend on a main thread that answers.
     private nonisolated func exitAfterDeadline() {
-        DispatchQueue.global().asyncAfter(deadline: .now() + Self.longestQuit) { _exit(EXIT_SUCCESS) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.longestQuit) {
+            SystemActionRunner.liftAll()
+            // The lift runs on a queue of its own, so that it cannot hold up the exit.
+            Thread.sleep(forTimeInterval: 0.1)
+            _exit(EXIT_SUCCESS)
+        }
     }
 }

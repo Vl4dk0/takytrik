@@ -129,6 +129,7 @@ final class PadSession {
         guard AccessibilityPermission.isAllowed else { return .permissionMissing }
         do {
             try monitor.start()
+            if input != .running { SystemActionRunner.liftAll() }
             return .running
         } catch {
             return switch error {

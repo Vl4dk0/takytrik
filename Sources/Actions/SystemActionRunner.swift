@@ -25,6 +25,11 @@ public actor SystemActionRunner: ActionRunner {
         liftQueue.async { EventPoster.post(KeyPlan.lift(keys, stillDown: stillDown)) }
     }
 
+    /// Lifts every modifier key that is down. An app that was killed can leave behind a Command that it pressed.
+    public static func liftAll() {
+        liftQueue.async { EventPoster.post(KeyPlan.lift(Set(EventPoster.heldModifiers().map(\.key)), stillDown: [])) }
+    }
+
     /// Posting asks macOS for the permission, which can block.
     private static let liftQueue = DispatchQueue(label: "dev.vladko.trackpad.lift", qos: .userInteractive)
 
