@@ -15,6 +15,7 @@ private func config(_ parts: String) throws -> Config {
             "com.anthropic.claudefordesktop", "com.mitchellh.ghostty", "com.openai.codex", "com.google.antigravity",
             "com.google.Chrome", "com.spotify.client", "com.colliderli.iina", "com.apple.finder",
         ])
+    #expect(config.apps.allSatisfy { config.resolved(for: $0.app).buttons.count <= 4 })
     #expect(try Config(data: config.fileData()) == config)
 }
 

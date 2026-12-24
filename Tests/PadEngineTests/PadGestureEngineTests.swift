@@ -68,7 +68,7 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
     let start = [PadEvent.opened(chrome)]
 
     #expect(
-        results(hold.touch(20, 70)) { $0.lift() }
+        results(hold.touch(40, 70)) { $0.lift() }
             == start + [.buttonTouched(1), .cancelled, .layoutChanged(layout)])
     #expect(
         results(hold) { $0.touch(20, 70).lift() }

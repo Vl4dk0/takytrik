@@ -87,9 +87,9 @@ public actor SystemActionRunner: ActionRunner {
 
     private func run(_ action: NamedAction) async {
         switch action {
-        case .playPause: EventPoster.postMediaKey(16)
-        case .nextTrack: EventPoster.postMediaKey(17)
-        case .previousTrack: EventPoster.postMediaKey(18)
+        case .playPause: MediaRemote.system?.send(.togglePlayPause)
+        case .nextTrack: MediaRemote.system?.send(.nextTrack)
+        case .previousTrack: MediaRemote.system?.send(.previousTrack)
         case .mute: AudioOutput.current()?.toggleMute()
         case .sleepDisplay: sleepDisplayAfterKeyRelease()
         case .lockScreen: PrivateAPI.lockScreen()

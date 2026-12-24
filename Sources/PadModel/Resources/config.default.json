@@ -29,24 +29,11 @@
           "label" : "Commands"
         },
         {
-          "action" : "page.back"
-        },
-        {
-          "action" : "page.forward"
-        },
-        {
           "action" : {
             "keys" : "cmd+b"
           },
           "icon" : "sidebar.left",
           "label" : "Sidebar"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+d"
-          },
-          "icon" : "plus.forwardslash.minus",
-          "label" : "Changes"
         },
         {
           "action" : {
@@ -82,34 +69,6 @@
           },
           "icon" : "rectangle.split.1x2",
           "label" : "Split Down"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+]"
-          },
-          "icon" : "rectangle.righthalf.inset.filled.arrow.right",
-          "label" : "Next Split"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+return"
-          },
-          "icon" : "arrow.up.left.and.arrow.down.right",
-          "label" : "Zoom Split"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+k"
-          },
-          "icon" : "eraser",
-          "label" : "Clear"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+p"
-          },
-          "icon" : "command",
-          "label" : "Commands"
         }
       ],
       "left" : "scroll"
@@ -142,24 +101,11 @@
           "label" : "Commands"
         },
         {
-          "action" : "page.back"
-        },
-        {
-          "action" : "page.forward"
-        },
-        {
           "action" : {
             "keys" : "cmd+b"
           },
           "icon" : "sidebar.left",
           "label" : "Sidebar"
-        },
-        {
-          "action" : {
-            "keys" : "opt+cmd+b"
-          },
-          "icon" : "plus.forwardslash.minus",
-          "label" : "Changes"
         },
         {
           "action" : {
@@ -199,24 +145,11 @@
           "label" : "Commands"
         },
         {
-          "action" : "page.back"
-        },
-        {
-          "action" : "page.forward"
-        },
-        {
           "action" : {
             "keys" : "cmd+b"
           },
           "icon" : "sidebar.left",
           "label" : "Sidebar"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+b"
-          },
-          "icon" : "sidebar.right",
-          "label" : "Side Panel"
         },
         {
           "action" : {
@@ -243,19 +176,6 @@
         },
         {
           "action" : "tab.new"
-        },
-        {
-          "action" : "tab.close"
-        },
-        {
-          "action" : "tab.reopen"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+a"
-          },
-          "icon" : "square.grid.2x2",
-          "label" : "Tabs"
         }
       ],
       "left" : "scroll",
@@ -289,34 +209,6 @@
           },
           "icon" : "heart",
           "label" : "Like"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+s"
-          },
-          "icon" : "shuffle",
-          "label" : "Shuffle"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+r"
-          },
-          "icon" : "repeat",
-          "label" : "Repeat"
-        },
-        {
-          "action" : {
-            "keys" : "opt+shift+q"
-          },
-          "icon" : "list.bullet",
-          "label" : "Queue"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+k"
-          },
-          "icon" : "magnifyingglass",
-          "label" : "Search"
         }
       ],
       "left" : "scroll"
@@ -354,34 +246,6 @@
           },
           "icon" : "forward.fill",
           "label" : "Next"
-        },
-        {
-          "action" : {
-            "keys" : "opt+cmd+["
-          },
-          "icon" : "tortoise",
-          "label" : "Slower"
-        },
-        {
-          "action" : {
-            "keys" : "opt+cmd+]"
-          },
-          "icon" : "hare",
-          "label" : "Faster"
-        },
-        {
-          "action" : {
-            "keys" : "v"
-          },
-          "icon" : "captions.bubble",
-          "label" : "Subtitles"
-        },
-        {
-          "action" : {
-            "keys" : "ctrl+cmd+p"
-          },
-          "icon" : "pip",
-          "label" : "PiP"
         },
         {
           "action" : {
@@ -425,27 +289,6 @@
           },
           "icon" : "eye",
           "label" : "Quick Look"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+i"
-          },
-          "icon" : "info.circle",
-          "label" : "Get Info"
-        },
-        {
-          "action" : {
-            "keys" : "cmd+up"
-          },
-          "icon" : "arrow.up",
-          "label" : "Up"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+g"
-          },
-          "icon" : "arrow.right.circle",
-          "label" : "Go To"
         },
         {
           "action" : {
