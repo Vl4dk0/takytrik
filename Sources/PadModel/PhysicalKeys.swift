@@ -1,19 +1,25 @@
 import Synchronization
 
-/// The modifier keys that a hand holds down, as the keyboard reported them.
+/// The modifier keys that a hand holds down.
 ///
-/// The key state of the system is no witness while the app posts keys: it counts posted events too. So the key tap
-/// reports here every event that is not from the app itself.
+/// The key state of the system is no witness while the app posts keys: it counts posted events too. So two sources
+/// report here. The key tap sees every event that is not from the app itself. The keyboard hardware also tells of a
+/// release that macOS sends no event for, because a lift by the app already made the key count as up.
+///
+/// A key counts as down only while both say so, and one report of a release is enough. A key that is up by mistake
+/// heals at its next press, and one that is down by mistake would turn everything typed into shortcuts.
 ///
 /// An action that posts events with a held modifier can cross with the release of that key, and leave it logically
 /// down. The action therefore wraps its events in `beginUse` and `endUse`. A key that is let go at any time after
 /// `beginUse` gets one more lift, posted after the events of the action or after the release, whichever is last.
-/// Without a witness every key counts as up: a key that is up by mistake heals at its next press.
 public final class PhysicalKeys: Sendable {
     private struct State {
-        var down: Set<HoldKey> = []
+        var seenByTap: Set<HoldKey> = []
+        var seenByHardware: Set<HoldKey> = []
         /// Keys whose release needs a lift by the app.
         var used: Set<HoldKey> = []
+
+        var down: Set<HoldKey> { seenByTap.intersection(seenByHardware) }
     }
 
     private let state = Mutex(State())
@@ -25,15 +31,28 @@ public final class PhysicalKeys: Sendable {
         self.lift = lift
     }
 
-    // MARK: Reports of the key tap
+    // MARK: Reports
 
-    public func changed(_ key: HoldKey, isDown: Bool) {
+    public func tapSaw(_ key: HoldKey, isDown: Bool) {
+        if isDown {
+            state.withLock { _ = $0.seenByTap.insert(key) }
+        } else {
+            released(key)
+        }
+    }
+
+    public func hardwareSaw(_ key: HoldKey, isDown: Bool) {
+        if isDown {
+            state.withLock { _ = $0.seenByHardware.insert(key) }
+        } else {
+            released(key)
+        }
+    }
+
+    private func released(_ key: HoldKey) {
         let others: Set<HoldKey>? = state.withLock { state in
-            if isDown {
-                state.down.insert(key)
-                return nil
-            }
-            state.down.remove(key)
+            state.seenByTap.remove(key)
+            state.seenByHardware.remove(key)
             return state.used.remove(key) == nil ? nil : state.down
         }
         if let others { lift([key], others) }

@@ -14,6 +14,7 @@ final class Trackpads: Sendable {
     private static let retryTime = 10.0
 
     private let framework: MultitouchFramework
+    private let pointers: PointerDevices
     private let onFrame: @Sendable (TouchFrame, _ pad: Int) -> Void
     private let onRestart: @Sendable () -> Void
 
@@ -27,10 +28,12 @@ final class Trackpads: Sendable {
 
     init(
         framework: MultitouchFramework,
+        pointers: PointerDevices,
         onFrame: @escaping @Sendable (TouchFrame, _ pad: Int) -> Void,
         onRestart: @escaping @Sendable () -> Void
     ) {
         self.framework = framework
+        self.pointers = pointers
         self.onFrame = onFrame
         self.onRestart = onRestart
     }
@@ -98,6 +101,7 @@ final class Trackpads: Sendable {
             hasFailure = hasFailure || status != 0
             devices.append(device)
         }
+        pointers.setTrackpads(devices.map(framework.service))
         if hasFailure { restart(after: Self.retryTime) }
     }
 

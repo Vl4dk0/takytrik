@@ -39,6 +39,7 @@ final class EventTaps: Sendable {
 
     private let core: SharedCore
     private let keys: PhysicalKeys
+    private let pointers: PointerDevices
     private let pointerOptions: CGEventTapOptions
     private let current = Current()
     private let inputLoop = Mutex<InputLoop?>(nil)
@@ -48,15 +49,17 @@ final class EventTaps: Sendable {
 
     // Used on the input thread only.
     private nonisolated(unsafe) var taps: TapPair?
+    private nonisolated(unsafe) var keyboards: KeyboardHardware?
     private nonisolated(unsafe) var isPointerOn = false
     private nonisolated(unsafe) var checkTimer: CFRunLoopTimer?
     private nonisolated(unsafe) var lastFailure = -EventTaps.failureMemory
     private nonisolated(unsafe) var pauseEnd = 0.0
 
     /// `pointerOptions` is `.listenOnly` for a recording, which must not change what the pointer does.
-    init(core: SharedCore, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
+    init(core: SharedCore, keys: PhysicalKeys, pointers: PointerDevices, pointerOptions: CGEventTapOptions) {
         self.core = core
         self.keys = keys
+        self.pointers = pointers
         self.pointerOptions = pointerOptions
         watchdog = Watchdog(
             disable: { [current] in current.disablePointer() },
@@ -75,7 +78,10 @@ final class EventTaps: Sendable {
             checkTimer = makeCheckTimer()
             install(first)
             ready.signal()
+            openKeyboards()
             CFRunLoopRun()
+            keyboards?.close()
+            keyboards = nil
             CFRunLoopTimerInvalidate(checkTimer)
             removeTaps()
             core.run { $0.interrupt(at: $1) }
@@ -128,12 +134,13 @@ final class EventTaps: Sendable {
     }
 
     private var isAllowed: Bool {
-        pointerOptions == .listenOnly ? CGPreflightListenEventAccess() : AXIsProcessTrusted()
+        pointerOptions == .listenOnly
+            ? CGPreflightListenEventAccess() : AXIsProcessTrusted() && CGPreflightPostEventAccess()
     }
 
     /// Asking for a tap without the permission would show a system prompt.
     private func makeTaps() -> TapPair? {
-        guard isAllowed, pointerOptions == .listenOnly || CGPreflightPostEventAccess() else { return nil }
+        guard isAllowed else { return nil }
         return TapPair(
             pointerOptions: pointerOptions,
             context: Unmanaged.passUnretained(self).toOpaque(),
@@ -164,13 +171,26 @@ final class EventTaps: Sendable {
             } else if let key = HoldKey(keyCode: CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))) {
                 let flags = event.flags
                 let isSecureInput = IsSecureEventInputEnabled()
-                keys.changed(key, isDown: key.isDown(in: flags))
+                keys.tapSaw(key, isDown: key.isDown(in: flags))
                 core.run { $0.modifierChanged(key, flags: flags, isSecureInput: isSecureInput, at: $1) }
             }
             updatePointerTap()
         default:
             break
         }
+    }
+
+    /// The keyboard reports a release also when macOS sends no event for it.
+    private func openKeyboards() {
+        keyboards = KeyboardHardware(
+            onChange: { [unowned self] key, isDown in
+                keys.hardwareSaw(key, isDown: isDown)
+                guard !isDown else { return }
+                core.run { $0.keyReleased(key, at: $1) }
+                updatePointerTap()
+            },
+            onLoss: { [unowned self] in keys.forget() }
+        )
     }
 
     /// Returns whether the event goes on to the apps. Every pointer event of the Mac waits for this answer.
@@ -187,7 +207,8 @@ final class EventTaps: Sendable {
             return true
         default: return true
         }
-        guard event.getIntegerValueField(.eventSourceUserData) != SyntheticEvent.tag else { return true }
+        guard event.getIntegerValueField(.eventSourceUserData) != SyntheticEvent.tag, !pointers.isFromMouse(event)
+        else { return true }
         switch core.run({ $0.pointer(kind, at: $1) }) {
         case .pass:
             return true

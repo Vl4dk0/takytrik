@@ -23,12 +23,15 @@ private let held = ModifierKey.rightCommand
     #expect(plan.restoring(down: [], of: [held]) == [])
 }
 
-/// The hand lets go at every moment of an action, and the key tap reports it at every later moment. The key must end up.
+/// The hand lets go at every moment of an action. The keyboard reports it at every later moment, and the key tap too or
+/// not at all. The key must end up.
 @Test(arguments: [Chord(code: 123, modifiers: [.ctrl]), Chord(code: 8, modifiers: [.cmd])])
 func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
     let stepCount = 5
     for release in 0...stepCount {
-        for report in release...stepCount {
+        for (report, tapReport) in (release...stepCount).flatMap({ report in
+            (release...stepCount + 1).map { (report, $0) }
+        }) {
             let isDown = Mutex(true)
             func post(_ events: [KeyEvent]) {
                 for case .modifier(held.code, let flags) in events { isDown.withLock { $0 = !flags.isEmpty } }
@@ -37,10 +40,12 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
                 }
             }
             let keys = PhysicalKeys { lifted, _ in if lifted.contains(held.key) { isDown.withLock { $0 = false } } }
-            keys.changed(held.key, isDown: true)
+            keys.tapSaw(held.key, isDown: true)
+            keys.hardwareSaw(held.key, isDown: true)
             func pause(_ step: Int) {
                 if step == release { isDown.withLock { $0 = false } }
-                if step == report { keys.changed(held.key, isDown: false) }
+                if step == report { keys.hardwareSaw(held.key, isDown: false) }
+                if step == tapReport { keys.tapSaw(held.key, isDown: false) }
             }
 
             pause(0)
@@ -55,15 +60,18 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
             pause(4)
             keys.endUse(of: [held.key])
             pause(5)
-            #expect(!isDown.withLock { $0 }, "released at \(release), reported at \(report)")
+            #expect(!isDown.withLock { $0 }, "released at \(release), reported at \(report) and \(tapReport)")
         }
     }
 }
 
-@Test func withoutTheKeyTapNoKeyCountsAsDown() {
+@Test func aKeyIsDownOnlyWhileBothSourcesSaySo() {
     let lifted = Mutex<Set<HoldKey>>([])
     let keys = PhysicalKeys { stale, _ in lifted.withLock { $0.formUnion(stale) } }
-    keys.changed(.rightCommand, isDown: true)
+    keys.tapSaw(.rightCommand, isDown: true)
+    #expect(keys.areDown([.rightCommand]).isEmpty)
+    keys.hardwareSaw(.rightCommand, isDown: true)
+    #expect(keys.areDown([.rightCommand]) == [.rightCommand])
     keys.beginUse(of: [.rightCommand])
     keys.endUse(of: [.rightCommand])
     #expect(lifted.withLock { $0 }.isEmpty)

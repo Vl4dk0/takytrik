@@ -3,7 +3,7 @@ import ApplicationServices
 
 /// The one permission of the app. It allows event taps and posted keys.
 public enum AccessibilityPermission {
-    public static var isAllowed: Bool { AXIsProcessTrusted() }
+    public static var isAllowed: Bool { AXIsProcessTrusted() && CGPreflightPostEventAccess() }
 
     /// Opens the list in System Settings. Asking first puts the app into that list, and can show the prompt of macOS.
     public static func request() {

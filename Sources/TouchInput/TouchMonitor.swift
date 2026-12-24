@@ -51,10 +51,12 @@ public final class TouchMonitor: Sendable {
         try running.withLock { running throws(StartError) in
             guard running == nil else { return }
             guard let framework = MultitouchFramework() else { throw .trackpadUnavailable }
-            let taps = EventTaps(core: core, keys: keys, pointerOptions: pointerOptions)
+            let pointers = PointerDevices()
+            let taps = EventTaps(core: core, keys: keys, pointers: pointers, pointerOptions: pointerOptions)
             guard taps.start() else { throw .permissionMissing }
             let trackpads = Trackpads(
                 framework: framework,
+                pointers: pointers,
                 onFrame: { [core] frame, pad in core.run { $0.touched(frame, pad: pad, at: $1) } },
                 onRestart: { [core] in core.run { $0.interrupt(at: $1) } }
             )

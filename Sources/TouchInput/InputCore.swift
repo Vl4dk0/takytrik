@@ -67,6 +67,11 @@ struct InputCore {
         apply(hold.modifierChanged(key, flags: flags, isSecureInput: isSecureInput), at: time)
     }
 
+    /// A release that the keyboard itself reported.
+    mutating func keyReleased(_ key: HoldKey, at time: TimeInterval) {
+        if hold.keys.contains(key) { apply(hold.release(), at: time) }
+    }
+
     mutating func keyTyped(at time: TimeInterval) {
         apply(hold.keyTyped(), at: time)
     }
