@@ -19,19 +19,21 @@ Start the timer again before each group below, and open the app again if it ende
 6. Keep one finger on the pad with the key held, and use a mouse. The mouse moves and clicks.
 
 ## 2. The key never stays down
-1. Safari: hold the key, slide on the right edge (Tabs), and let go of the key during the slide. Type `a`. It must type a letter. Do this 20 times, also with the Slovak keyboard layout.
+1. Chrome: hold the key, slide on the right edge (Tabs), and let go of the key during the slide. Type `a`. It must type a letter. Do this 20 times.
 2. Hold the key, tap a button, keep holding for 3 s, then press C. It copies.
 3. Hold the key, press the pad on a button, type C, and let go of all. Then click and drag a window. It must not stick.
 4. Click into a password field and hold the key. The pad stays closed, and typing works.
 
 ## 3. The pad
-1. Finder, middle of the pad: press and drag a file. It moves as in a normal drag, and the click has no Command.
+1. Chrome, middle of the pad: press on a link without moving. It opens in a new tab, as Command+click does.
 2. Tap each button. It runs once, and nothing under the cursor is clicked.
 3. Mute, then slide the volume up. The sound comes back.
 4. Take a screenshot with a pad button. The indicator is not in the picture.
 5. Hold the key, tap a button that opens another app, and tap again. The second tap uses the layout of the new app.
 6. Make a video full screen and slide the volume. The indicator is above it.
 7. Settings, Shapes: teach a shape. Click another app: the pad runs actions there again.
+8. Draw a tick. Raycast opens.
+9. Slide the volume over a white window and over a dark one. The indicator is clear glass, its text is easy to read, and nothing of it stays after the fade. Look at the whole pad too: Settings, General.
 
 ## 4. Sleep
 Close the lid for a minute, wake the Mac, wait 2 s, and repeat 1.2 and 2.2.
