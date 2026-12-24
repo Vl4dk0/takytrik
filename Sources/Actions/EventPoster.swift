@@ -1,4 +1,4 @@
-import AppKit
+import CoreGraphics
 import PadModel
 
 /// Puts events into the system's input stream, tagged so that the app's own taps ignore them.
@@ -24,16 +24,6 @@ enum EventPoster {
                 cgEvent?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
                 post(cgEvent, flags: [])
             }
-        }
-    }
-
-    /// `key` is an `NX_KEYTYPE_` value from IOKit's `ev_keymap.h`.
-    static func postMediaKey(_ key: Int) {
-        for (state, flags) in [(0xA, 0xA00), (0xB, 0xB00)] {
-            let event = NSEvent.otherEvent(
-                with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: UInt(flags)), timestamp: 0,
-                windowNumber: 0, context: nil, subtype: 8, data1: key << 16 | state << 8, data2: -1)
-            post(event?.cgEvent, flags: CGEventFlags(rawValue: UInt64(flags)))
         }
     }
 
