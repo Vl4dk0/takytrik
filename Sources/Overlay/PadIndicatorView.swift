@@ -29,10 +29,18 @@ struct PadIndicatorView: View {
 
     private var highlighted: PadGeometry.Zone? {
         switch state.mark {
-        case .button(let index): .button(index)
+        case .button(let index, _): touchedButton == nil ? nil : .button(index)
         case .slider(let edge, _, _, _): .slider(edge)
         case .stroke, nil: nil
         }
+    }
+
+    /// `nil` when the layout changed and has another button in that place.
+    private var touchedButton: Int? {
+        guard case .button(let index, let button) = state.mark, state.layout.buttons.indices.contains(index),
+            state.layout.buttons[index] == button
+        else { return nil }
+        return index
     }
 
     private var level: Double? {
@@ -45,9 +53,8 @@ struct PadIndicatorView: View {
 
     private func finger(on geometry: PadGeometry) -> CGPoint? {
         switch state.mark {
-        case .button(let index):
-            return geometry.buttons.indices.contains(index)
-                ? CGPoint(x: geometry.buttons[index].midX, y: geometry.buttons[index].midY) : nil
+        case .button:
+            return touchedButton.map { CGPoint(x: geometry.buttons[$0].midX, y: geometry.buttons[$0].midY) }
         case .slider(let edge, _, _, let position):
             guard let frame = geometry.sliders[edge] else { return nil }
             return edge == .bottom

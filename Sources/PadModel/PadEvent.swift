@@ -7,8 +7,9 @@ import CoreGraphics
 /// - `sliderBegan`, any number of `sliderMoved`, then always `sliderEnded`
 /// - `strokeBegan`, `strokeMoved` for each point from the landing on, then `shapeMatched`, `shapeUnknown` or `cancelled`
 public enum PadEvent: Sendable, Hashable {
-    /// Carries the layout that this hold keeps until it ends.
     case opened(ResolvedLayout)
+    /// The app in front or the config changed during the hold.
+    case layoutChanged(ResolvedLayout)
     case closed
 
     /// Position in the row, from the left.
@@ -29,4 +30,24 @@ public enum PadEvent: Sendable, Hashable {
 
     /// A touched button or a stroke ended without a result.
     case cancelled
+}
+
+extension PadEvent {
+    /// The action that a button or a shape runs.
+    public var action: Action? {
+        switch self {
+        case .buttonFired(_, let action): action
+        case .shapeMatched(_, let action): action
+        default: nil
+        }
+    }
+
+    /// What remains of the event when its action must not run. A slide that began always gets its end.
+    public var withoutAction: PadEvent? {
+        switch self {
+        case .buttonFired, .shapeMatched: .cancelled
+        case .sliderMoved: nil
+        default: self
+        }
+    }
 }

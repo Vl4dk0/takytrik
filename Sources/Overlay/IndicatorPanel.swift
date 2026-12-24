@@ -15,6 +15,11 @@ public final class IndicatorPanel: PadIndicator {
     }
 
     public func show(_ event: PadEvent, level: Double?) {
+        // The pill of the action that changed the layout stays for its time.
+        if case .layoutChanged = event {
+            _ = model.state.apply(event, level: nil)
+            return
+        }
         fade?.cancel()
         let linger = model.state.apply(event, level: level)
         switch event {
@@ -22,6 +27,9 @@ public final class IndicatorPanel: PadIndicator {
         case .closed:
             model.isVisible = false
             panel?.orderOut(nil)
+        case .buttonTouched, .sliderBegan, .strokeBegan:
+            if model.style != .none { panel?.orderFrontRegardless() }
+            model.isVisible = true
         case .cancelled:
             // The whole pad stays for the next finger; a pill has nothing left to show.
             model.isVisible = model.style == .pad
@@ -29,6 +37,17 @@ public final class IndicatorPanel: PadIndicator {
             model.isVisible = true
         }
         if let linger { fadeOut(after: linger) }
+    }
+
+    /// Returns when the indicator is gone from the screen. It comes back with the next finger.
+    public func hide() async {
+        fade?.cancel()
+        model.state.mark = nil
+        model.isVisible = false
+        panel?.orderOut(nil)
+        CATransaction.flush()
+        // The screen changes only with its next frames.
+        try? await Task.sleep(for: .milliseconds(50))
     }
 
     private func open() {

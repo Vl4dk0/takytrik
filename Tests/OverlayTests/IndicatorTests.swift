@@ -71,6 +71,13 @@ import Testing
     guard case .slider(_, _, let level, _) = state.mark else { return #expect(Bool(false), "no slider") }
     #expect(level == 0.5)
 
+    // An action can bring another app to the front, and its pill keeps the button that ran.
+    _ = state.apply(.opened(Config.initial.resolved(for: "com.apple.Safari")), level: nil)
+    _ = state.apply(.buttonFired(5, .named(.lastApp)), level: nil)
+    let button = state.layout.buttons[5]
+    _ = state.apply(.layoutChanged(ResolvedLayout()), level: nil)
+    guard case .button(5, button) = state.mark else { return #expect(Bool(false), "the button is gone") }
+
     // A press without a drawing leaves nothing behind.
     _ = state.apply(.strokeBegan(pad: PadView.builtInSize), level: nil)
     _ = state.apply(.cancelled, level: nil)

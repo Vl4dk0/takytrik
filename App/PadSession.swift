@@ -23,7 +23,10 @@ final class PadSession {
     private let monitor: TouchMonitor
     private let runner: SystemActionRunner
     private let indicator: IndicatorPanel
-    private var frontApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+    /// The layout that the events of the hold belong to.
+    @ObservationIgnored private var layout = ResolvedLayout()
+    /// No action runs in the rest of a hold that taught a shape.
+    @ObservationIgnored private var isLesson = false
     @ObservationIgnored private var events: Task<Void, Never>?
     @ObservationIgnored private var updates: [Task<Void, Never>] = []
 
@@ -53,12 +56,41 @@ final class PadSession {
         await events?.value
     }
 
-    private func handle(_ event: PadEvent) async {
-        guard teacher.isTeaching else {
+    private var frontLayout: ResolvedLayout {
+        file.config.resolved(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+    }
+
+    private func handle(_ timed: TimedPadEvent) async {
+        switch timed.event {
+        case .opened(let next):
+            layout = next
+            isLesson = false
+        case .layoutChanged(let next):
+            layout = next
+        default:
+            break
+        }
+        if teacher.isTeaching { isLesson = true }
+        if isLesson { return await teach(timed.event) }
+
+        var event = timed.event(at: ProcessInfo.processInfo.systemUptime)
+        let current = frontLayout
+        if layout != current {
+            // The app in front changed, and the engine does not know it.
+            monitor.setLayout(current)
+            event = event?.withoutAction
+        }
+        guard let event else { return }
+        if case .named(let action) = event.action, action.isScreenshot {
+            await indicator.hide()
+            _ = await runner.perform(event)
+        } else {
             let level = await runner.perform(event)
             indicator.show(event, level: level)
-            return
         }
+    }
+
+    private func teach(_ event: PadEvent) async {
         teacher.handle(event)
         // The lesson can begin during a hold, whose slider and indicator have to end.
         switch event {
@@ -71,7 +103,7 @@ final class PadSession {
     private func followConfig() async {
         for await config in Observations({ [file] in file.config }) {
             monitor.setKey(config.key)
-            monitor.setLayout(config.resolved(for: frontApp))
+            monitor.setLayout(frontLayout)
             indicator.style = config.indicator
         }
     }
@@ -79,11 +111,8 @@ final class PadSession {
     private func followFrontApp() async {
         let activations = NSWorkspace.shared.notificationCenter
             .notifications(named: NSWorkspace.didActivateApplicationNotification)
-            .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
-        for await app in activations {
-            frontApp = app
-            monitor.setLayout(file.config.resolved(for: app))
-        }
+            .map { _ in }
+        for await _ in activations { monitor.setLayout(frontLayout) }
     }
 
     /// macOS sends no public notification about the permission.

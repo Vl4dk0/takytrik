@@ -25,7 +25,8 @@ extension ActionRunner {
         case .sliderEnded(_, let slider):
             await endSlide(slider)
             return nil
-        case .opened, .closed, .buttonTouched, .strokeBegan, .strokeMoved, .shapeMatched, .shapeUnknown, .cancelled:
+        case .opened, .layoutChanged, .closed, .buttonTouched, .strokeBegan, .strokeMoved, .shapeMatched,
+            .shapeUnknown, .cancelled:
             return nil
         }
     }

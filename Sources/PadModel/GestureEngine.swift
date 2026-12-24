@@ -2,8 +2,9 @@ import Foundation
 
 /// Turns input into pad events. A value without timers: time comes only from the events.
 public protocol GestureEngine: Sendable {
-    /// The layout of the next hold. A hold in progress keeps the layout it started with.
-    var layout: ResolvedLayout { get set }
+    /// Uses the layout from now on. What a finger does ends when the layout gives it something else to do, so nothing
+    /// of one app runs in another.
+    mutating func setLayout(_ layout: ResolvedLayout) -> [PadEvent]
 
     mutating func process(_ event: InputEvent) -> [PadEvent]
 

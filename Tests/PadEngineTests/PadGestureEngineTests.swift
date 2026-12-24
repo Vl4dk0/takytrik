@@ -17,7 +17,7 @@ private func events(_ input: TraceBuilder) -> [PadEvent] {
 private func results(_ input: TraceBuilder) -> [String] {
     events(input).compactMap { event in
         switch event {
-        case .opened, .closed, .buttonTouched, .strokeBegan, .strokeMoved: nil
+        case .opened, .layoutChanged, .closed, .buttonTouched, .strokeBegan, .strokeMoved: nil
         case .buttonFired(let index, _): "button \(index)"
         case .sliderBegan(let edge, _): "began \(edge)"
         case .sliderMoved: "moved"
@@ -54,6 +54,29 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
     let after = typed.move(to: 120, 60).lift().touch(60, 70).lift()
     #expect(results(after) == results(typed))
     #expect(results(typed).last == "ended right")
+}
+
+@Test func nothingOfOneAppRunsInAnother() {
+    let safari = Config.initial.resolved(for: "com.apple.Safari")
+    func results(_ before: TraceBuilder, _ gesture: (TraceBuilder) -> TraceBuilder) -> [PadEvent] {
+        var engine = PadGestureEngine(layout: safari)
+        var events = before.events.flatMap { engine.process($0) }
+        events += engine.setLayout(layout)
+        events += gesture(before).events.dropFirst(before.events.count).flatMap { engine.process($0) }
+        return events
+    }
+    let hold = TraceBuilder().hold()
+    let start = [PadEvent.opened(safari)]
+
+    #expect(
+        results(hold.touch(20, 70)) { $0.lift() }
+            == start + [.buttonTouched(1), .cancelled, .layoutChanged(layout)])
+    #expect(
+        results(hold) { $0.touch(20, 70).lift() }
+            == start + [.layoutChanged(layout), .buttonTouched(0), .buttonFired(0, layout.buttons[0].action)])
+
+    let slide = results(hold.touch(122, 10).move(to: 122, 40)) { $0.move(to: 122, 60).lift() }
+    #expect(slide.suffix(2) == [.sliderEnded(.right, safari.sliders[.right]!), .layoutChanged(layout)])
 }
 
 @Test func aSecondFingerEndsThePadUntilAllLift() {

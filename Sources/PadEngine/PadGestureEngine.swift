@@ -7,7 +7,7 @@ import PadModel
 /// a finger that moves and was down before the key, or a typed key gives the pad back to macOS. A palm and a resting
 /// finger do not count as fingers.
 public struct PadGestureEngine: GestureEngine {
-    public var layout: ResolvedLayout
+    private var layout: ResolvedLayout
 
     /// Fingers on the pad, followed also while the key is up.
     private var fingers: [Int: Finger] = [:]
@@ -20,6 +20,22 @@ public struct PadGestureEngine: GestureEngine {
 
     public init(layout: ResolvedLayout) {
         self.layout = layout
+    }
+
+    public mutating func setLayout(_ next: ResolvedLayout) -> [PadEvent] {
+        guard next != layout else { return [] }
+        let old = layout
+        layout = next
+        switch hold?.phase {
+        case nil, .typed:
+            return []
+        case .claimed(var claim):
+            let events = claim.changeLayout(from: old, to: next)
+            hold?.phase = .claimed(claim)
+            return events + [.layoutChanged(next)]
+        case .idle, .system:
+            return [.layoutChanged(next)]
+        }
     }
 
     public mutating func process(_ event: InputEvent) -> [PadEvent] {
@@ -48,7 +64,7 @@ public struct PadGestureEngine: GestureEngine {
     private mutating func beginHold(at time: TimeInterval) -> [PadEvent] {
         guard hold == nil else { return [] }
         let isBusy = fingers.values.contains { $0.counts(at: time) }
-        hold = Hold(layout: layout, phase: isBusy ? .system : .idle)
+        hold = Hold(phase: isBusy ? .system : .idle)
         lingerEnd = -.infinity
         return [.opened(layout)]
     }
@@ -113,7 +129,7 @@ public struct PadGestureEngine: GestureEngine {
             if let finger = fingers[claim.id], !finger.isPalm {
                 if others.isEmpty {
                     var claim = claim
-                    events = gap > Limit.frameGap ? claim.drop() : claim.advance(finger, in: hold.layout, at: time)
+                    events = gap > Limit.frameGap ? claim.drop() : claim.advance(finger, in: layout, at: time)
                     hold.phase = .claimed(claim)
                     return events
                 }
@@ -125,7 +141,7 @@ public struct PadGestureEngine: GestureEngine {
             } else if fingers[claim.id] == nil, others.isEmpty, let finger = before[claim.id] {
                 events =
                     gap > Limit.lostLift
-                    ? claim.cancellation : lift(claim, finger, layout: hold.layout, at: time)
+                    ? claim.cancellation : lift(claim, finger, at: time)
                 hold.phase = .idle
             } else {
                 events = claim.cancellation
@@ -144,7 +160,7 @@ public struct PadGestureEngine: GestureEngine {
                 hold.phase = .system
                 break
             }
-            let geometry = PadGeometry(size: frame.pad, layout: hold.layout)
+            let geometry = PadGeometry(size: frame.pad, layout: layout)
             let claim = Claim(id: down[0], finger: finger, zone: geometry.zone(at: finger.landing), pad: frame.pad)
             if case .button(let index) = claim.gesture { events.append(.buttonTouched(index)) }
             hold.phase = .claimed(claim)
@@ -154,12 +170,7 @@ public struct PadGestureEngine: GestureEngine {
         return events
     }
 
-    private mutating func lift(
-        _ claim: Claim,
-        _ finger: Finger,
-        layout: ResolvedLayout,
-        at time: TimeInterval
-    ) -> [PadEvent] {
+    private mutating func lift(_ claim: Claim, _ finger: Finger, at time: TimeInterval) -> [PadEvent] {
         if !claim.isClick { lingerEnd = time + Limit.linger }
         let age = time - finger.landedAt
         if !claim.isPressed, age <= Limit.tapTime, finger.travel < Limit.drawStart {
@@ -172,8 +183,6 @@ public struct PadGestureEngine: GestureEngine {
 
 extension PadGestureEngine {
     private struct Hold {
-        /// Stays for the whole hold.
-        let layout: ResolvedLayout
         var phase: Phase
 
         var cancellation: [PadEvent] {

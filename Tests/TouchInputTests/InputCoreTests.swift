@@ -16,7 +16,8 @@ private struct FixedEngine: GestureEngine {
     let rule: PointerRule
     let log: Log
     var lateClickEnd = -Double.infinity
-    var layout = ResolvedLayout()
+
+    mutating func setLayout(_ layout: ResolvedLayout) -> [PadEvent] { [] }
 
     mutating func process(_ event: InputEvent) -> [PadEvent] {
         log.kinds.withLock { $0.append(event.kind) }

@@ -27,7 +27,7 @@ struct InputCore {
     private static let releaseWait = 1.0
 
     private var engine: any GestureEngine
-    private let emit: @Sendable (PadEvent) -> Void
+    private let emit: @Sendable (TimedPadEvent) -> Void
     private var hold: HoldTracker
     private var focus = PadFocus()
     private var pad = CGSize.zero
@@ -37,7 +37,7 @@ struct InputCore {
     /// release then passes unseen.
     private var presses: [Int64: PointerRule] = [:]
 
-    init(engine: any GestureEngine, key: Set<HoldKey>, emit: @escaping @Sendable (PadEvent) -> Void) {
+    init(engine: any GestureEngine, key: Set<HoldKey>, emit: @escaping @Sendable (TimedPadEvent) -> Void) {
         self.engine = engine
         self.emit = emit
         hold = HoldTracker(keys: key)
@@ -45,8 +45,8 @@ struct InputCore {
 
     // MARK: Settings
 
-    mutating func setLayout(_ layout: ResolvedLayout) {
-        engine.layout = layout
+    mutating func setLayout(_ layout: ResolvedLayout, at time: TimeInterval) {
+        for event in engine.setLayout(layout) { emit(TimedPadEvent(time: time, event)) }
     }
 
     mutating func setKey(_ key: Set<HoldKey>, at time: TimeInterval) {
@@ -168,6 +168,6 @@ struct InputCore {
     }
 
     private mutating func send(_ kind: InputEvent.Kind, at time: TimeInterval) {
-        engine.process(InputEvent(time: time, kind)).forEach(emit)
+        for event in engine.process(InputEvent(time: time, kind)) { emit(TimedPadEvent(time: time, event)) }
     }
 }

@@ -103,6 +103,14 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
         }
     }
 
+    /// Whether the indicator would be in its picture.
+    public var isScreenshot: Bool {
+        switch self {
+        case .screenshot, .screenshotArea, .screenshotTools: true
+        default: false
+        }
+    }
+
     public var group: ActionGroup {
         switch self {
         case .playPause, .nextTrack, .previousTrack, .mute: .music

@@ -9,6 +9,17 @@ import Testing
     #expect(try Trace(data: trace.fileData()) == trace)
 }
 
+@Test func aLateEventRunsNothingButEndsItsSlide() {
+    let volume = Slider.named(.volume)
+    func late(_ event: PadEvent) -> PadEvent? { TimedPadEvent(time: 1, event).event(at: 3) }
+    let fired = PadEvent.buttonFired(0, .named(.copy))
+    #expect(TimedPadEvent(time: 1, fired).event(at: 1.1) == fired)
+    #expect(late(fired) == .cancelled)
+    #expect(late(.shapeMatched("Z", .named(.copy))) == .cancelled)
+    #expect(late(.sliderMoved(.right, volume, .fraction(0.1))) == nil)
+    #expect(late(.sliderEnded(.right, volume)) == .sliderEnded(.right, volume))
+}
+
 @Test func brokenTraceNamesTheLine() {
     let text = """
         {"app":"a.b","height":76.8,"width":124.8}

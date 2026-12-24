@@ -56,6 +56,17 @@ struct Claim {
         return events
     }
 
+    /// Ends a button or a slider that the next layout does not have in the same place. A shape gets its action at the
+    /// lift, so a drawing goes on.
+    mutating func changeLayout(from old: ResolvedLayout, to next: ResolvedLayout) -> [PadEvent] {
+        switch gesture {
+        case .button: old.buttons == next.buttons ? [] : drop()
+        case .slider(let edge): old.sliders[edge] == next.sliders[edge] ? [] : drop()
+        case .sliding(let drag): drag.slider == next.sliders[drag.edge] ? [] : drop()
+        case .touching, .drawing, .click, .spent: []
+        }
+    }
+
     mutating func advance(_ finger: Finger, in layout: ResolvedLayout, at time: TimeInterval) -> [PadEvent] {
         switch gesture {
         case .button:

@@ -10,10 +10,8 @@ struct SmallIndicator: View {
 
     var body: some View {
         switch state.mark {
-        case .button(let index):
-            if state.layout.buttons.indices.contains(index) {
-                ButtonPill(button: state.layout.buttons[index])
-            }
+        case .button(_, let button):
+            ButtonPill(button: button)
         case .slider(_, let slider, let level, _):
             SliderPill(slider: slider, level: level)
         case .stroke(let points, let result):

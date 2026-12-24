@@ -31,7 +31,8 @@ private final class EventLog: Sendable {
 
 private struct RecordingEngine: GestureEngine {
     let log: EventLog
-    var layout = ResolvedLayout()
+
+    mutating func setLayout(_ layout: ResolvedLayout) -> [PadEvent] { [] }
 
     mutating func process(_ event: InputEvent) -> [PadEvent] {
         log.events.withLock { $0.append(event) }

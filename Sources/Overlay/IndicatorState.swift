@@ -5,7 +5,8 @@ import PadViews
 /// What the indicator shows during one hold, built from the pad events.
 struct IndicatorState {
     enum Mark {
-        case button(Int)
+        /// Keeps the button, because its action can bring another app and its layout to the front.
+        case button(Int, PadButton)
         /// `position` places the finger along the slider, 0...1. It follows the level when there is one.
         case slider(PadModel.Edge, PadModel.Slider, level: Double?, position: Double)
         /// Points are millimetres on the pad.
@@ -22,12 +23,14 @@ struct IndicatorState {
         case .opened(let layout):
             self.layout = layout
             mark = nil
+        case .layoutChanged(let layout):
+            self.layout = layout
         case .closed:
             mark = nil
         case .buttonTouched(let index):
-            mark = .button(index)
+            mark = .button(index, layout.buttons[index])
         case .buttonFired(let index, _):
-            mark = .button(index)
+            mark = .button(index, layout.buttons[index])
             return .milliseconds(600)
         case .sliderBegan(let edge, let slider):
             mark = .slider(edge, slider, level: level, position: level ?? 0.5)

@@ -7,8 +7,8 @@ import Synchronization
 /// A permission or a tap that is lost after the start comes back without help.
 public final class TouchMonitor: Sendable {
     /// Every event of the engine, in order.
-    public let events: AsyncStream<PadEvent>
-    private let continuation: AsyncStream<PadEvent>.Continuation
+    public let events: AsyncStream<TimedPadEvent>
+    private let continuation: AsyncStream<TimedPadEvent>.Continuation
 
     private let core: SharedCore
     private let keys: PhysicalKeys
@@ -29,7 +29,7 @@ public final class TouchMonitor: Sendable {
     }
 
     init(engine: any GestureEngine, key: Set<HoldKey>, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
-        let (events, continuation) = AsyncStream.makeStream(of: PadEvent.self)
+        let (events, continuation) = AsyncStream.makeStream(of: TimedPadEvent.self)
         self.events = events
         self.continuation = continuation
         self.keys = keys
@@ -82,7 +82,7 @@ public final class TouchMonitor: Sendable {
     }
 
     public func setLayout(_ layout: ResolvedLayout) {
-        core.run { core, _ in core.setLayout(layout) }
+        core.run { $0.setLayout(layout, at: $1) }
     }
 
     public func setKey(_ key: Set<HoldKey>) {

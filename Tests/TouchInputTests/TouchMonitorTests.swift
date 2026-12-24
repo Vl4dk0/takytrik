@@ -3,7 +3,7 @@ import Testing
 import TouchInput
 
 private struct SilentEngine: GestureEngine {
-    var layout = ResolvedLayout()
+    mutating func setLayout(_ layout: ResolvedLayout) -> [PadEvent] { [] }
     mutating func process(_ event: InputEvent) -> [PadEvent] { [] }
     func pointerRule(at time: Double) -> PointerRule { .pass }
     func expectsLateClick(at time: Double) -> Bool { false }
