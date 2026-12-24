@@ -5,9 +5,9 @@ import Testing
 
 @testable import Actions
 
-private let held = ModifierKey.rightCommand
+private let commands = [ModifierKey.leftCommand, .rightCommand]
 
-@Test func aShortcutLiftsTheHeldKeyAndPutsItBack() {
+@Test(arguments: commands) func aShortcutLiftsTheHeldKeyAndPutsItBack(held: ModifierKey) {
     let control = ModifierKey.leftControl
     let arrow = control.flags.union([.maskSecondaryFn, .maskNumericPad])
     let plan = KeyPlan.chord(Chord(code: 123, modifiers: [.ctrl, .fn]), holding: [held])
@@ -25,8 +25,8 @@ private let held = ModifierKey.rightCommand
 
 /// The hand lets go at every moment of an action. The keyboard reports it at every later moment, and the key tap too or
 /// not at all. The key must end up.
-@Test(arguments: [Chord(code: 123, modifiers: [.ctrl]), Chord(code: 8, modifiers: [.cmd])])
-func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
+@Test(arguments: [Chord(code: 123, modifiers: [.ctrl]), Chord(code: 8, modifiers: [.cmd])], commands)
+func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: ModifierKey) {
     let stepCount = 5
     for release in 0...stepCount {
         for (report, tapReport) in (release...stepCount).flatMap({ report in
@@ -80,12 +80,12 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
     #expect(keys.areDown([.rightCommand]).isEmpty)
 }
 
-@Test func aShortcutThatUsesTheHeldModifierLeavesItDown() {
+@Test(arguments: commands) func aShortcutThatUsesTheHeldModifierLeavesItDown(held: ModifierKey) {
     #expect(
         KeyPlan.chord(Chord(code: 8, modifiers: [.cmd]), holding: [held]).events == KeyPlan.tap(8, flags: held.flags))
 }
 
-@Test func theAppSwitcherCommitsAndKeepsTheHeldKeyDown() {
+@Test(arguments: commands) func theAppSwitcherCommitsAndKeepsTheHeldKeyDown(held: ModifierKey) {
     var switcher = AppSwitcher()
     #expect(switcher.step(forward: true, holding: [held]).events == KeyPlan.tap(48, flags: held.flags))
     #expect(switcher.commit(holding: [held]) == KeyPlan(events: [.modifier(held.code, flags: [])], lifted: [held]))

@@ -30,7 +30,7 @@ struct InputCore {
     /// release then passes unseen.
     private var presses: [Int64: PointerRule] = [:]
 
-    init(engine: any GestureEngine, key: Set<HoldKey>, emit: @escaping @Sendable (TimedPadEvent) -> Void) {
+    init(engine: any GestureEngine, key: Set<PadKey>, emit: @escaping @Sendable (TimedPadEvent) -> Void) {
         self.engine = engine
         self.emit = emit
         hold = HoldTracker(keys: key)
@@ -42,7 +42,7 @@ struct InputCore {
         for event in engine.setLayout(layout) { emit(TimedPadEvent(time: time, event)) }
     }
 
-    mutating func setKey(_ key: Set<HoldKey>, at time: TimeInterval) {
+    mutating func setKey(_ key: Set<PadKey>, at time: TimeInterval) {
         guard key != hold.keys else { return }
         apply(hold.release(), at: time)
         hold = HoldTracker(keys: key)
@@ -51,10 +51,10 @@ struct InputCore {
     // MARK: Keys
 
     /// The keys to poll while the pad is open.
-    var heldKeys: Set<HoldKey>? { hold.phase == .holding ? hold.keys : nil }
+    var heldKeys: Set<HoldKey>? { hold.phase == .holding ? hold.held : nil }
 
     mutating func modifierChanged(_ key: HoldKey, flags: CGEventFlags, isSecureInput: Bool, at time: TimeInterval) {
-        if isSecureInput, hold.keys.contains(key), key.isDown(in: flags) {
+        if isSecureInput, hold.keys.contains(where: { $0.keys.contains(key) }), key.isDown(in: flags) {
             log.notice("the pad stays closed while a password is typed")
         }
         apply(hold.modifierChanged(key, flags: flags, isSecureInput: isSecureInput), at: time)
@@ -62,7 +62,7 @@ struct InputCore {
 
     /// A release that the keyboard itself reported.
     mutating func keyReleased(_ key: HoldKey, at time: TimeInterval) {
-        if hold.keys.contains(key) { apply(hold.release(), at: time) }
+        apply(hold.keyReleased(key), at: time)
     }
 
     mutating func keyTyped(at time: TimeInterval) {

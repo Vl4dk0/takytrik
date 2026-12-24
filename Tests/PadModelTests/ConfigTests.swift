@@ -9,7 +9,7 @@ private func config(_ parts: String) throws -> Config {
 
 @Test func initialConfigSurvivesSaving() throws {
     let config = Config.initial
-    #expect(config.key == [.rightCommand])
+    #expect(config.key == [.command])
     #expect(
         config.apps.map(\.app) == [
             "com.anthropic.claudefordesktop", "com.mitchellh.ghostty", "com.openai.codex", "com.google.antigravity",
@@ -88,6 +88,20 @@ func mistakesNameTheirPlace(parts: String, message: String) {
     #expect(error?.errorDescription == message)
 }
 
+@Test func eitherSideCannotGoWithOneSide() {
+    var config = Config(key: [.command, .rightCommand, .leftShift, .rightShift])
+    #expect(
+        config.problems.map(\.description) == [
+            #"key: "command" means either side, so remove it or "rightCommand""#
+        ])
+    config.key.choose(.command)
+    config.key.choose(.shift)
+    #expect(config.key == [.command, .shift])
+    config.key.choose(.leftCommand)
+    #expect(config.key == [.leftCommand, .shift])
+    #expect(config.problems.isEmpty)
+}
+
 @Test func syntaxErrorsNameTheLine() {
     let error = #expect(throws: ConfigError.self) { try Config(data: Data("{\n  \"version\": 1,\n  oops\n}".utf8)) }
     #expect(error?.errorDescription?.contains("line 3") == true)
@@ -138,7 +152,7 @@ func mistakesNameTheirPlace(parts: String, message: String) {
     let keys = try #require(properties["key"]?["items"] as? [String: Any])
     #expect(definitions["namedAction"]?["enum"] as? [String] == NamedAction.allCases.map(\.rawValue))
     #expect(definitions["namedSlider"]?["enum"] as? [String] == NamedSlider.allCases.map(\.rawValue))
-    #expect(keys["enum"] as? [String] == HoldKey.allCases.map(\.rawValue))
+    #expect(keys["enum"] as? [String] == PadKey.allCases.map(\.rawValue))
     #expect(properties["indicator"]?["enum"] as? [String] == IndicatorStyle.allCases.map(\.rawValue))
 }
 

@@ -22,9 +22,12 @@ struct TeachSheet: View {
                     Text("A shape with this name exists.").foregroundStyle(.red)
                 }
             }
-            Text("Hold \(keys) and draw the shape \(Shape.sampleCount) times in the middle of the trackpad.")
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Hold \(model.config.key.label) and draw the shape \(Shape.sampleCount) times "
+                    + "in the middle of the trackpad."
+            )
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             TeachCanvas(samples: teacher.samples, stroke: teacher.stroke, pad: teacher.pad)
                 .aspectRatio(teacher.pad.width / teacher.pad.height, contentMode: .fit)
             HStack {
@@ -73,10 +76,6 @@ struct TeachSheet: View {
     private var finalName: String { replacing ?? name.trimmingCharacters(in: .whitespaces) }
 
     private var isTaken: Bool { replacing == nil && model.config.shapes[finalName] != nil }
-
-    private var keys: String {
-        HoldKey.allCases.filter(model.config.key.contains).map(\.label).joined(separator: " + ")
-    }
 
     private func save() {
         model.edit { $0.shapes[finalName] = Shape(samples: teacher.samples) }

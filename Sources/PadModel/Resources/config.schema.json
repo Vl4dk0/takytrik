@@ -15,18 +15,22 @@
       "minItems": 1,
       "items": {
         "enum": [
+          "command",
           "leftCommand",
           "rightCommand",
+          "option",
           "leftOption",
           "rightOption",
+          "control",
           "leftControl",
           "rightControl",
+          "shift",
           "leftShift",
           "rightShift",
           "fn"
         ]
       },
-      "description": "Keys that open the pad while all of them are held."
+      "description": "Keys that open the pad while all of them are held. A name without a side, such as command, means either side, and cannot go together with leftCommand or rightCommand."
     },
     "indicator": {
       "enum": [

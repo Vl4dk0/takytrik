@@ -4,10 +4,10 @@ import SwiftUI
 /// Asks for the permission at the first launch, and says when the pad works.
 public struct PermissionView: View {
     private let isAllowed: Bool
-    private let key: Set<HoldKey>
+    private let key: Set<PadKey>
     private let close: () -> Void
 
-    public init(isAllowed: Bool, key: Set<HoldKey>, close: @escaping () -> Void) {
+    public init(isAllowed: Bool, key: Set<PadKey>, close: @escaping () -> Void) {
         self.isAllowed = isAllowed
         self.key = key
         self.close = close
@@ -23,7 +23,7 @@ public struct PermissionView: View {
                 .font(.title2.bold())
             Text(
                 isAllowed
-                    ? "Hold \(keys) and use one finger on the trackpad."
+                    ? "Hold \(key.label) and use one finger on the trackpad."
                     : "macOS allows an app to block clicks and press keys only with this permission. "
                         + "Turn on Trackpad in the list, and the pad starts by itself."
             )
@@ -40,9 +40,5 @@ public struct PermissionView: View {
         }
         .padding(28)
         .frame(width: 380, height: 260)
-    }
-
-    private var keys: String {
-        HoldKey.allCases.filter(key.contains).map(\.label).joined(separator: " + ")
     }
 }

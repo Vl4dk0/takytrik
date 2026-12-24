@@ -3,6 +3,16 @@ extension Config {
     public var problems: [ConfigProblem] {
         var problems: [ConfigProblem] = []
         if key.isEmpty { problems.append(ConfigProblem(path: "key", message: "needs at least one key")) }
+        for either in PadKey.allCases where key.contains(either) {
+            for side in PadKey.allCases where key.contains(side) && side.keys.isStrictSubset(of: either.keys) {
+                problems.append(
+                    ConfigProblem(
+                        path: "key",
+                        message: "\"\(either.rawValue)\" means either side, so remove it or \"\(side.rawValue)\""
+                    )
+                )
+            }
+        }
 
         for (name, shape) in shapes.sorted(by: { $0.key < $1.key }) where shape.samples.count != Shape.sampleCount {
             problems.append(

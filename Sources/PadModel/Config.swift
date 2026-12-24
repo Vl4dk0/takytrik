@@ -3,7 +3,7 @@ import Foundation
 /// Everything the user can choose. The config file is its JSON form.
 public struct Config: Sendable, Hashable {
     /// Keys that open the pad when all of them are held together.
-    public var key: Set<HoldKey>
+    public var key: Set<PadKey>
     public var indicator: IndicatorStyle
     /// Taught shapes by name.
     public var shapes: [String: Shape]
@@ -12,7 +12,7 @@ public struct Config: Sendable, Hashable {
     public var apps: [AppLayout]
 
     public init(
-        key: Set<HoldKey> = [.rightCommand],
+        key: Set<PadKey> = [.command],
         indicator: IndicatorStyle = .small,
         shapes: [String: Shape] = [:],
         everything: Layout = Layout(),
@@ -65,7 +65,7 @@ extension Config: Codable {
                 debugDescription: "expected \(Self.version), found \(version)"
             )
         }
-        key = try container.decode(Set<HoldKey>.self, forKey: .key)
+        key = try container.decode(Set<PadKey>.self, forKey: .key)
         indicator = try container.decode(IndicatorStyle.self, forKey: .indicator)
         shapes = try container.decodeIfPresent([String: Shape].self, forKey: .shapes) ?? [:]
         everything = try container.decode(Layout.self, forKey: .everything)
@@ -76,7 +76,7 @@ extension Config: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(Self.schema, forKey: .schema)
         try container.encode(Self.version, forKey: .version)
-        try container.encode(HoldKey.allCases.filter(key.contains), forKey: .key)
+        try container.encode(PadKey.allCases.filter(key.contains), forKey: .key)
         try container.encode(indicator, forKey: .indicator)
         try container.encode(shapes, forKey: .shapes)
         try container.encode(everything, forKey: .everything)

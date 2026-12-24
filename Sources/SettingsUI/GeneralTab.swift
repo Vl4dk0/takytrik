@@ -14,11 +14,11 @@ struct GeneralTab: View {
         Form {
             Section("Key") {
                 LabeledContent("Hold to open the pad") {
-                    Text(HoldKey.allCases.filter(model.config.key.contains).map(\.label).joined(separator: " + "))
+                    Text(model.config.key.label)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3)) {
-                    ForEach(HoldKey.allCases, id: \.self) { key in
-                        Toggle(key.label, isOn: isHeld(key))
+                    ForEach(PadKey.allCases, id: \.self) { key in
+                        Toggle(key.label.capitalized, isOn: isHeld(key))
                             .toggleStyle(.checkbox)
                             .disabled(model.config.key == [key])
                     }
@@ -83,12 +83,12 @@ struct GeneralTab: View {
         }
     }
 
-    private func isHeld(_ key: HoldKey) -> Binding<Bool> {
+    private func isHeld(_ key: PadKey) -> Binding<Bool> {
         Binding {
             model.config.key.contains(key)
         } set: { isOn in
             model.edit {
-                if isOn { $0.key.insert(key) } else { $0.key.remove(key) }
+                if isOn { $0.key.choose(key) } else { $0.key.remove(key) }
             }
         }
     }

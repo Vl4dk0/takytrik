@@ -8,7 +8,7 @@ public final class TouchRecording: Sendable {
     private let monitor: TouchMonitor
 
     /// Starts recording. `permissionMissing` stands for Input Monitoring here.
-    public init(key: Set<HoldKey>) throws(TouchMonitor.StartError) {
+    public init(key: Set<PadKey>) throws(TouchMonitor.StartError) {
         log = EventLog()
         monitor = TouchMonitor(
             engine: RecordingEngine(log: log),

@@ -2,7 +2,7 @@ import AppKit
 import PadModel
 import TouchInput
 
-/// Records the trackpad and the right Command key as a trace file for the tests.
+/// Records the trackpad and the Command keys as a trace file for the tests.
 
 func fail(_ message: String, code: Int32) -> Never {
     FileHandle.standardError.write(Data("padrecord: \(message)\n".utf8))
@@ -20,13 +20,13 @@ alarm(UInt32(seconds) + 10)
 
 let recording: TouchRecording
 do {
-    recording = try TouchRecording(key: [.rightCommand])
+    recording = try TouchRecording(key: [.command])
 } catch .permissionMissing {
     fail("allow this terminal in System Settings > Privacy & Security > Input Monitoring", code: EX_NOPERM)
 } catch .trackpadUnavailable {
     fail("this macOS gives no access to the trackpad", code: EX_UNAVAILABLE)
 }
-print("Recording for \(seconds.formatted()) s. The pad opens with right Command.")
+print("Recording for \(seconds.formatted()) s. The pad opens with either Command.")
 RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
 
 let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"

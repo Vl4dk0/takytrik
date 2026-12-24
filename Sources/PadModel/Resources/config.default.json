@@ -490,7 +490,7 @@
   },
   "indicator" : "small",
   "key" : [
-    "rightCommand"
+    "command"
   ],
   "shapes" : {
     "Circle" : {

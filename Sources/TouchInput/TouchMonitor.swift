@@ -24,11 +24,11 @@ public final class TouchMonitor: Sendable {
     }
 
     /// Reports the modifier keys to `keys`.
-    public convenience init(engine: any GestureEngine, key: Set<HoldKey>, keys: PhysicalKeys) {
+    public convenience init(engine: any GestureEngine, key: Set<PadKey>, keys: PhysicalKeys) {
         self.init(engine: engine, key: key, keys: keys, pointerOptions: .defaultTap)
     }
 
-    init(engine: any GestureEngine, key: Set<HoldKey>, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
+    init(engine: any GestureEngine, key: Set<PadKey>, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
         let (events, continuation) = AsyncStream.makeStream(of: TimedPadEvent.self)
         self.events = events
         self.continuation = continuation
@@ -87,7 +87,7 @@ public final class TouchMonitor: Sendable {
         core.run { $0.setLayout(layout, at: $1) }
     }
 
-    public func setKey(_ key: Set<HoldKey>) {
+    public func setKey(_ key: Set<PadKey>) {
         core.run { $0.setKey(key, at: $1) }
     }
 

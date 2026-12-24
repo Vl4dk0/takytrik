@@ -10,7 +10,7 @@ private struct SilentEngine: GestureEngine {
 
 /// The app quits after the last event, also when it never got its permission.
 @Test func stoppingEndsTheEvents() async {
-    let monitor = TouchMonitor(engine: SilentEngine(), key: [.rightCommand], keys: PhysicalKeys { _, _ in })
+    let monitor = TouchMonitor(engine: SilentEngine(), key: [.command], keys: PhysicalKeys { _, _ in })
     monitor.stop()
     for await _ in monitor.events {}
 }

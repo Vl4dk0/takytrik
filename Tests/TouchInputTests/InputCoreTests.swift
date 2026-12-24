@@ -36,7 +36,7 @@ private struct FixedEngine: GestureEngine {
     )
     private static let noFinger = TouchFrame(pad: finger.pad, contacts: [])
 
-    private func makeCore(_ rule: PointerRule = .block, key: Set<HoldKey> = [.rightCommand]) -> InputCore {
+    private func makeCore(_ rule: PointerRule = .block, key: Set<PadKey> = [.rightCommand]) -> InputCore {
         InputCore(engine: FixedEngine(rule: rule, log: log), key: key) { _ in }
     }
 
@@ -63,6 +63,35 @@ private struct FixedEngine: GestureEngine {
         #expect(log.all.isEmpty)
         pair.modifierChanged(.rightShift, flags: withShift, isSecureInput: false, at: 1)
         #expect(log.all == [.holdBegan])
+    }
+
+    @Test(arguments: [HoldKey.leftCommand, .rightCommand])
+    func aHoldBelongsToTheCommandThatOpenedIt(own: HoldKey) {
+        let other: HoldKey = own == .leftCommand ? .rightCommand : .leftCommand
+        let ownFlags = own == .leftCommand ? Self.leftCommand : Self.rightCommand
+        let otherFlags = own == .leftCommand ? Self.rightCommand : Self.leftCommand
+        var core = makeCore(key: [.command])
+        core.modifierChanged(own, flags: ownFlags, isSecureInput: false, at: 0)
+        #expect(core.heldKeys == [own])
+        core.keyReleased(other, at: 1)
+        #expect(log.all == [.holdBegan])
+
+        core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 2)
+        core.modifierChanged(other, flags: ownFlags, isSecureInput: false, at: 3)
+        core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 4)
+        #expect(log.all == [.holdBegan, .keyTyped])
+        core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 5)
+        core.modifierChanged(own, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 6)
+        core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 7)
+        core.modifierChanged(other, flags: [], isSecureInput: false, at: 8)
+        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded])
+
+        core.modifierChanged(other, flags: otherFlags, isSecureInput: false, at: 9)
+        #expect(core.heldKeys == [other])
+        // An action lifts the key, so only the keyboard itself reports the release.
+        core.sawSyntheticKey(at: 10)
+        core.keyReleased(other, at: 10.1)
+        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan, .holdEnded])
     }
 
     @Test func aShortcutClosesThePadUntilTheNextHold() {

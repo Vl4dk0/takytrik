@@ -20,30 +20,40 @@ struct HoldTracker {
     /// A single poll can see a fake lift before its event arrives.
     private static let pollsToRelease = 2
 
-    let keys: Set<HoldKey>
+    let keys: Set<PadKey>
     private(set) var phase = Phase.idle
+    /// The keys that opened the pad. The hold ends with them, whatever other keys do. Empty while idle.
+    private(set) var held: Set<HoldKey> = []
     /// Polls count only after one has seen the keys down, because macOS may not report the state of every key.
     private var isPollTrusted = false
     private var missedPolls = 0
     private var pollsPausedUntil = 0.0
 
-    init(keys: Set<HoldKey>) {
+    init(keys: Set<PadKey>) {
         self.keys = keys
     }
 
     /// `flags` are the modifiers after the change. Password entry hides key events, so no hold starts during it.
     mutating func modifierChanged(_ key: HoldKey, flags: CGEventFlags, isSecureInput: Bool) -> [Change] {
-        guard keys.contains(key) else {
-            return key.isDown(in: flags) ? keyTyped() : []
-        }
-        guard key.isDown(in: flags) else { return release() }
-        guard phase != .holding else { return [] }
-        let ended = release()
-        guard !isSecureInput, isExactly(flags) else { return ended }
+        guard key.isDown(in: flags) else { return keyReleased(key) }
+        guard phase != .holding else { return held.contains(key) ? [] : keyTyped() }
+        // A held key that goes down again was up in between.
+        let ended = keyReleased(key)
+        let down = keysDown(in: flags)
+        guard !isSecureInput, down.contains(key), keys.isMatched(by: down) else { return ended }
+        return ended + release() + begin(with: down)
+    }
+
+    private mutating func begin(with down: Set<HoldKey>) -> [Change] {
         phase = .holding
+        held = down
         isPollTrusted = false
         missedPolls = 0
-        return ended + [.began]
+        return [.began]
+    }
+
+    mutating func keyReleased(_ key: HoldKey) -> [Change] {
+        held.contains(key) ? release() : []
     }
 
     mutating func keyTyped() -> [Change] {
@@ -74,13 +84,12 @@ struct HoldTracker {
     mutating func release() -> [Change] {
         guard phase != .idle else { return [] }
         phase = .idle
+        held = []
         return [.ended]
     }
 
     /// Arrow keys also set the fn flag, so it counts only when fn is one of the keys.
-    private func isExactly(_ flags: CGEventFlags) -> Bool {
-        HoldKey.allCases.allSatisfy { key in
-            keys.contains(key) == key.isDown(in: flags) || (key == .fn && !keys.contains(.fn))
-        }
+    private func keysDown(in flags: CGEventFlags) -> Set<HoldKey> {
+        Set(HoldKey.allCases.filter { $0.isDown(in: flags) && ($0 != .fn || keys.contains(.fn)) })
     }
 }
