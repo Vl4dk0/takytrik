@@ -123,7 +123,9 @@ public struct PadGestureEngine: GestureEngine {
                     finger.isResting(at: time) && !claim.isClick && others.count == 1 && landed.contains(others[0])
                 hold.phase = takesOver ? .idle : .system
             } else if fingers[claim.id] == nil, others.isEmpty, let finger = before[claim.id] {
-                events = lift(claim, finger, layout: hold.layout, at: time)
+                events =
+                    gap > Limit.lostLift
+                    ? claim.cancellation : lift(claim, finger, layout: hold.layout, at: time)
                 hold.phase = .idle
             } else {
                 events = claim.cancellation

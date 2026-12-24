@@ -72,7 +72,7 @@ private struct FixedEngine: GestureEngine {
         core.keyTyped(at: 1)
         core.keyTyped(at: 2)
         #expect(core.pointer(.moved, at: 2) == .pass)
-        #expect(!core.needsPointerTap(at: 2))
+        #expect(core.needsPointerTap(at: 2) == false)
         release(&core, at: 3)
         press(&core, at: 4)
         #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan])
@@ -105,7 +105,7 @@ private struct FixedEngine: GestureEngine {
         #expect(core.pointer(.moved, at: 1) == .drop)
         release(&core, at: 2)
         #expect(core.pointer(.moved, at: 2) == .pass)
-        #expect(!core.needsPointerTap(at: 2))
+        #expect(core.needsPointerTap(at: 2) == false)
     }
 
     @Test func aButtonReleaseFollowsItsPress() {
@@ -113,11 +113,22 @@ private struct FixedEngine: GestureEngine {
         press(&core)
         #expect(core.pointer(.down(button: 0), at: 1) == .drop)
         release(&core, at: 2)
-        #expect(core.needsPointerTap(at: 2.5))
-        #expect(!core.needsPointerTap(at: 3.1), "the wait for the button is limited")
+        #expect(core.needsPointerTap(at: 2.5) == true)
         #expect(core.pointer(.moved, at: 2.5) == .pass)
         #expect(core.pointer(.up(button: 0), at: 2.5) == .drop)
-        #expect(!core.needsPointerTap(at: 2.5))
+        #expect(core.needsPointerTap(at: 2.5) == false)
+    }
+
+    @Test func aReleaseThatNobodySawDoesNotEatTheNextOne() {
+        var core = makeCore(.block)
+        press(&core)
+        #expect(core.pointer(.down(button: 0), at: 1) == .drop)
+        core.keyTyped(at: 1.5)
+        #expect(core.needsPointerTap(at: 2.6) == false)
+        // With the tap off the button goes up at 2.7 and down at 2.8, unseen.
+        release(&core, at: 3)
+        #expect(core.needsPointerTap(at: 3) == false)
+        #expect(core.pointer(.up(button: 0), at: 3.5) == .pass)
     }
 
     @Test func aLateClickIsBlockedAfterTheHold() {
@@ -126,11 +137,11 @@ private struct FixedEngine: GestureEngine {
         }
         press(&core)
         release(&core, at: 1)
-        #expect(core.needsPointerTap(at: 1.2))
+        #expect(core.needsPointerTap(at: 1.2) == true)
         #expect(core.pointer(.moved, at: 1.2) == .pass)
         #expect(core.pointer(.down(button: 0), at: 1.3) == .drop)
         #expect(core.pointer(.up(button: 0), at: 1.5) == .drop)
-        #expect(!core.needsPointerTap(at: 1.5))
+        #expect(core.needsPointerTap(at: 1.5) == false)
         #expect(core.pointer(.down(button: 0), at: 1.6) == .pass)
     }
 
@@ -144,15 +155,27 @@ private struct FixedEngine: GestureEngine {
         #expect(HoldKey.removing([.rightCommand], from: both) == Self.leftCommand)
     }
 
-    @Test func aSilentPadEndsTheHoldBeforeTheFingersLift() {
+    @Test func aSilentPadFreesThePointerAndKeepsTheHold() {
         var core = makeCore()
         press(&core)
         core.touched(Self.finger, pad: 0, at: 1)
         core.touched(Self.noFinger, pad: 1, at: 1.5)
-        core.check(areKeysDown: true, isSecureInput: false, at: 4.9)
-        #expect(core.needsPointerTap(at: 4.9))
-        core.check(areKeysDown: true, isSecureInput: false, at: 5.1)
-        #expect(!core.needsPointerTap(at: 5.1))
-        #expect(log.all == [.holdBegan, .touches(Self.finger), .holdEnded, .touches(Self.noFinger)])
+        #expect(core.pointer(.moved, at: 1.7) == .drop)
+        #expect(core.pointer(.moved, at: 1.9) == .pass)
+        #expect(core.pointer(.down(button: 0), at: 1.9) == .pass)
+        core.check(areKeysDown: true, isSecureInput: false, at: 60)
+        core.touched(Self.finger, pad: 0, at: 60)
+        #expect(core.pointer(.moved, at: 60) == .drop)
+        #expect(log.all == [.holdBegan, .touches(Self.finger), .touches(Self.finger)])
+    }
+
+    @Test func lostTapsEndTheHoldBeforeTheFingersLift() {
+        var core = makeCore()
+        press(&core)
+        core.touched(Self.finger, pad: 0, at: 1)
+        #expect(core.pointer(.down(button: 0), at: 1) == .drop)
+        core.interrupt(at: 2)
+        #expect(core.pointer(.up(button: 0), at: 2.1) == .pass)
+        #expect(log.all == [.holdBegan, .touches(Self.finger), .pressed, .holdEnded, .touches(Self.noFinger)])
     }
 }

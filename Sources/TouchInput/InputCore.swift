@@ -20,8 +20,9 @@ struct InputCore {
         case drop
     }
 
-    /// A touched pad sends frames all the time, so a longer silence means that it is gone.
-    private static let longestSilence = 4.0
+    /// A touched pad that sends no frames for longer gives the pointer back until its next frame. The hold goes on,
+    /// because the finger may only lie still.
+    private static let longestSilence = 0.8
     /// How long the pointer tap waits for the release of a blocked press after the hold.
     private static let releaseWait = 1.0
 
@@ -32,7 +33,8 @@ struct InputCore {
     private var pad = CGSize.zero
     private var lastFrame = 0.0
     private var holdEnd = 0.0
-    /// The rule that each mouse button that is down got at its press.
+    /// The rule that each mouse button that is down got at its press. Empty while the pointer tap is off, because a
+    /// release then passes unseen.
     private var presses: [Int64: PointerRule] = [:]
 
     init(engine: any GestureEngine, key: Set<HoldKey>, emit: @escaping @Sendable (PadEvent) -> Void) {
@@ -80,10 +82,6 @@ struct InputCore {
             log.notice("hold ended by a key check, secure input: \(isSecureInput)")
             apply(changes, at: time)
         }
-        if hold.phase == .holding, focus.active != nil, time - lastFrame > Self.longestSilence {
-            log.error("hold ended: the touched pad sends no frames")
-            interrupt(at: time)
-        }
     }
 
     /// Ends the hold and forgets all fingers, because the input cannot be trusted across this moment.
@@ -93,6 +91,7 @@ struct InputCore {
             send(.touches(TouchFrame(pad: pad, contacts: [])), at: time)
         }
         focus = PadFocus()
+        presses = [:]
     }
 
     private mutating func apply(_ changes: [HoldTracker.Change], at time: TimeInterval) {
@@ -122,9 +121,17 @@ struct InputCore {
 
     // MARK: Pointer
 
-    func needsPointerTap(at time: TimeInterval) -> Bool {
-        hold.phase == .holding || engine.expectsLateClick(at: time)
+    /// The answer decides whether the pointer tap is on from this moment.
+    mutating func needsPointerTap(at time: TimeInterval) -> Bool {
+        let isNeeded =
+            hold.phase == .holding || engine.expectsLateClick(at: time)
             || (presses.values.contains(.block) && time < holdEnd + Self.releaseWait)
+        if !isNeeded { presses = [:] }
+        return isNeeded
+    }
+
+    private func isPadSilent(at time: TimeInterval) -> Bool {
+        focus.active != nil && time - lastFrame > Self.longestSilence
     }
 
     mutating func pointer(_ event: PointerEvent, at time: TimeInterval) -> Verdict {
@@ -140,7 +147,8 @@ struct InputCore {
         case .moved:
             return openRule(at: time)
         case .down(let button):
-            let isOfPad = hold.phase == .holding || engine.expectsLateClick(at: time)
+            let isOfPad =
+                (hold.phase == .holding && !isPadSilent(at: time)) || engine.expectsLateClick(at: time)
             if isOfPad { send(.pressed, at: time) }
             let rule = isOfPad ? engine.pointerRule(at: time) : .pass
             presses[button] = rule
@@ -154,9 +162,9 @@ struct InputCore {
         }
     }
 
-    /// Outside a hold the pointer belongs to macOS, whatever the engine says.
+    /// Outside a hold and under a silent pad the pointer belongs to macOS, whatever the engine says.
     private func openRule(at time: TimeInterval) -> PointerRule {
-        hold.phase == .holding ? engine.pointerRule(at: time) : .pass
+        hold.phase == .holding && !isPadSilent(at: time) ? engine.pointerRule(at: time) : .pass
     }
 
     private mutating func send(_ kind: InputEvent.Kind, at time: TimeInterval) {

@@ -8,6 +8,8 @@ enum Limit {
     static let restTime: TimeInterval = 0.5
     /// A silence between frames that makes the path of a finger unreliable.
     static let frameGap: TimeInterval = 0.1
+    /// A silence before the lift after which nothing runs any more.
+    static let lostLift: TimeInterval = 1
 
     static let tapTime: TimeInterval = 0.5
     static let tapWobble = 3.0
