@@ -9,33 +9,26 @@ public struct PadView: View {
 
     private let layout: ResolvedLayout
     private let highlighted: PadGeometry.Zone?
-    private let inherited: Set<PadGeometry.Zone>
     private let size: CGSize
     private let level: Double?
     private let finger: CGPoint?
     private let stroke: [CGPoint]
-    private let select: ((PadGeometry.Zone) -> Void)?
 
     /// `level` fills the highlighted slider, 0...1. `finger` and `stroke` are millimetres on a pad of `size`.
-    /// `inherited` parts are faint and dashed. With `select`, every part is a button.
     public init(
         layout: ResolvedLayout,
         highlighted: PadGeometry.Zone? = nil,
-        inherited: Set<PadGeometry.Zone> = [],
         size: CGSize = PadView.builtInSize,
         level: Double? = nil,
         finger: CGPoint? = nil,
-        stroke: [CGPoint] = [],
-        select: ((PadGeometry.Zone) -> Void)? = nil
+        stroke: [CGPoint] = []
     ) {
         self.layout = layout
         self.highlighted = highlighted
-        self.inherited = inherited
         self.size = size
         self.level = level
         self.finger = finger
         self.stroke = stroke
-        self.select = select
     }
 
     public var body: some View {
@@ -50,10 +43,10 @@ public struct PadView: View {
                             drawing: drawing,
                             frame: frame,
                             isHighlighted: zone == highlighted,
-                            isInherited: inherited.contains(zone),
-                            level: level,
-                            select: select
+                            level: level
                         )
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(layout.label(of: zone))
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                     }

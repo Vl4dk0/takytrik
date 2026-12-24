@@ -4,21 +4,31 @@ import SwiftUI
 struct AppTile<Icon: View>: View {
     let name: String
     let isSelected: Bool
+    let select: () -> Void
     @ViewBuilder let icon: Icon
 
+    @FocusState private var isFocused: Bool
+
     var body: some View {
-        VStack(spacing: 5) {
-            icon
-            Text(name)
-                .font(.callout)
-                .lineLimit(1)
-                .foregroundStyle(isSelected ? .primary : .secondary)
+        Button(action: select) {
+            VStack(spacing: 5) {
+                icon
+                Text(name)
+                    .font(.callout)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+            }
+            .padding(.horizontal, 1)
+            .frame(width: 75)
+            .padding(.vertical, 8)
+            .background(isSelected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
         }
-        .frame(width: 84)
-        .padding(.vertical, 8)
-        .background(isSelected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 12))
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .modifier(KeyboardFocusRing(outline: .rect(cornerRadius: 12), isFocused: $isFocused))
+        .help(name)
+        .accessibilityLabel(name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

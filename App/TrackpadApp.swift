@@ -15,11 +15,14 @@ struct TrackpadApp: App {
             MenuContent(session: session, showPermissionWindow: delegate.showPermissionWindow)
         }
         Window("Trackpad", id: MenuContent.settingsWindow) {
-            SettingsView(file: session.file, teacher: session.teacher)
+            SettingsView(model: delegate.settings, teacher: session.teacher)
         }
         .defaultSize(width: 980, height: 660)
         .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
+        .commands {
+            CommandGroup(replacing: .undoRedo) { UndoCommands(model: delegate.settings) }
+        }
     }
 }

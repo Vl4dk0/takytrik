@@ -34,8 +34,8 @@ private func snapshot(
     defer { try? FileManager.default.removeItem(at: folder) }
     let model = SettingsModel(file: ConfigFile(folder: folder))
     let teacher = ShapeTeacher()
-    func window(_ name: String) throws {
-        try snapshot(SettingsView(model: model, teacher: teacher), name)
+    func window(_ name: String, size: CGSize = CGSize(width: 980, height: 660)) throws {
+        try snapshot(SettingsView(model: model, teacher: teacher), name, size: size)
     }
 
     model.part = .button(1)
@@ -48,11 +48,23 @@ private func snapshot(
     try window("finder-shapes")
     model.edit { $0.addApp("com.apple.Preview") }
     model.app = "com.apple.Preview"
+    try window("inherits-all")
     model.part = .button(0)
-    try window("inherited")
-    model.edit { $0.updateLayout(for: model.app) { $0.buttons = [] } }
-    model.part = nil
+    try window("inherited-button")
+
+    let claude = "com.anthropic.claudefordesktop"
+    model.edit { $0.updateRow(for: claude) { $0 = Array($0.prefix(4)) } }
+    model.app = claude
+    try window("claude")
+    model.part = .button(3)
+    try window("claude-button")
+    try window("smallest", size: CGSize(width: 940, height: 620))
+    model.removeButton(3)
+    try window("undo-message", size: CGSize(width: 940, height: 620))
+    model.edit { $0.updateRow(for: claude) { $0 = [] } }
+    model.removeSlider(.left)
     try window("empty-row")
+    model.edit { $0.setShapeAction(nil, named: "Z", for: nil) }
     model.tab = .shapes
     try window("shapes")
     model.tab = .general
@@ -70,7 +82,11 @@ private func snapshot(
         }
     }
     try snapshot(
-        ActionPicker(current: .named(.copy), choose: { _ in }),
+        ActionPicker(
+            current: nil,
+            options: [ActionOption(label: "No Action", icon: "nosign", isCurrent: true, choose: {})],
+            choose: { _ in }
+        ),
         "picker",
         size: CGSize(width: 280, height: 400)
     )

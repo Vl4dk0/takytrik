@@ -1,37 +1,33 @@
 import PadModel
 import SwiftUI
 
-/// One part of the drawn pad, a button when `select` is set.
-struct PadZone: View {
-    let layout: ResolvedLayout
-    let zone: PadGeometry.Zone
-    let drawing: PadDrawing
-    let frame: CGRect
-    let isHighlighted: Bool
-    let isInherited: Bool
-    let level: Double?
-    let select: ((PadGeometry.Zone) -> Void)?
+/// One part of the drawn pad, without behaviour.
+public struct PadZone: View {
+    private let layout: ResolvedLayout
+    private let zone: PadGeometry.Zone
+    private let drawing: PadDrawing
+    private let frame: CGRect
+    private let isHighlighted: Bool
+    private let level: Double?
 
-    var body: some View {
-        if let select {
-            Button {
-                select(zone)
-            } label: {
-                face.contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(name)
-            .accessibilityValue(isInherited ? "From Everything" : "")
-            .accessibilityAddTraits(isHighlighted ? .isSelected : [])
-            .help(isInherited ? "\(name), from Everything" : name)
-        } else {
-            face
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(name)
-        }
+    /// `frame` is the frame of the zone in `drawing`. `level` fills a highlighted slider, 0...1.
+    public init(
+        layout: ResolvedLayout,
+        zone: PadGeometry.Zone,
+        drawing: PadDrawing,
+        frame: CGRect,
+        isHighlighted: Bool,
+        level: Double? = nil
+    ) {
+        self.layout = layout
+        self.zone = zone
+        self.drawing = drawing
+        self.frame = frame
+        self.isHighlighted = isHighlighted
+        self.level = level
     }
 
-    private var face: some View {
+    public var body: some View {
         let shape = drawing.shape(of: frame)
         return ZStack {
             switch zone {
@@ -65,21 +61,8 @@ struct PadZone: View {
                         .strokeBorder(PadPalette.highlight, lineWidth: 4 * drawing.unit)
                 }
             }
-            if isInherited {
-                shape.fill(PadPalette.pad.opacity(0.5))
-                    .strokeBorder(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            } else {
-                shape.strokeBorder(PadPalette.hairline, lineWidth: 2 * drawing.unit)
-            }
+            shape.strokeBorder(PadPalette.hairline, lineWidth: 2 * drawing.unit)
         }
         .foregroundStyle(isHighlighted && zone != .middle ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-    }
-
-    private var name: String {
-        switch zone {
-        case .button(let index): layout.buttons[index].label
-        case .slider(let edge): layout.sliders[edge]?.label ?? edge.rawValue
-        case .middle: "Drawing area"
-        }
     }
 }

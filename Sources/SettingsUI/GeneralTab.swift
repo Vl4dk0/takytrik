@@ -79,7 +79,7 @@ struct GeneralTab: View {
         Binding {
             model.config.indicator
         } set: { style in
-            model.edit { $0.indicator = style }
+            model.edit("Change Indicator") { $0.indicator = style }
         }
     }
 
@@ -87,7 +87,7 @@ struct GeneralTab: View {
         Binding {
             model.config.key.contains(key)
         } set: { isOn in
-            model.edit {
+            model.edit("Change Key") {
                 if isOn { $0.key.choose(key) } else { $0.key.remove(key) }
             }
         }

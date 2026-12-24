@@ -4,6 +4,8 @@ import SwiftUI
 /// The action catalogue with search, and a page for each action that needs a value.
 struct ActionPicker: View {
     let current: Action?
+    /// Stand before the actions. The mark of the current choice is on one of them or on an action.
+    var options: [ActionOption] = []
     let choose: (Action) -> Void
 
     @State private var search = ""
@@ -35,12 +37,15 @@ struct ActionPicker: View {
                 .focused($isSearching)
                 .padding(10)
             List {
+                ForEach(options.filter { matches($0.label) }) { option in
+                    row(option.label, icon: option.icon, isCurrent: option.isCurrent, select: option.choose)
+                }
                 ForEach(ActionGroup.allCases, id: \.self) { group in
                     let actions = group.actions.filter { matches($0.label) }
                     if !actions.isEmpty {
                         Section(group.rawValue) {
                             ForEach(actions, id: \.self) { action in
-                                row(action.label, icon: action.icon, isCurrent: current == .named(action)) {
+                                row(action.label, icon: action.icon, isCurrent: isCurrent(action)) {
                                     choose(.named(action))
                                 }
                             }
@@ -58,6 +63,11 @@ struct ActionPicker: View {
             }
         }
         .onAppear { isSearching = true }
+    }
+
+    /// An action that an option brings along, such as the one of Everything, is not marked a second time.
+    private func isCurrent(_ action: NamedAction) -> Bool {
+        current == .named(action) && !options.contains(where: \.isCurrent)
     }
 
     private func matches(_ label: String) -> Bool {

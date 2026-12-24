@@ -14,10 +14,8 @@ import Testing
     config.updateRow(for: app) { $0.append(PadButton(.named(.mute))) }
     #expect(config.row(for: app).count == 4)
 
-    config.overrideShape("Circle", for: app)
+    config.setShapeAction(.named(.mute), named: "Circle", for: app)
     config.setShapeAction(nil, named: "Z", for: app)
-    config.overrideSlider(.bottom, for: app)
-    #expect(config.layout(for: app).bottom == .off)
 
     config.removeShape("Circle")
     #expect(config.problems.isEmpty)

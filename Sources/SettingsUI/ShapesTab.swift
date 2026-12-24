@@ -18,9 +18,7 @@ struct ShapesTab: View {
                         .bold()
                         .frame(width: 140, alignment: .leading)
                     Text("In Everything").foregroundStyle(.secondary)
-                    ActionField(action: shape.action) { action in
-                        model.edit { $0.setShapeAction(action, named: shape.name, for: nil) }
-                    }
+                    ShapeActionField(model: model, shape: shape.name, app: nil)
                     Spacer()
                     Button("Teach Again") { lesson = Lesson(replacing: shape.name) }
                     Button("Delete", systemImage: "trash", role: .destructive) { removal = shape.name }
@@ -38,7 +36,7 @@ struct ShapesTab: View {
         {
             name in
             Button("Delete Shape", role: .destructive) {
-                model.edit { $0.removeShape(name) }
+                model.edit("Delete \(name)", notice: "Deleted \(name).") { $0.removeShape(name) }
             }
         } message: { _ in
             Text("Its actions in all layouts are removed too.")

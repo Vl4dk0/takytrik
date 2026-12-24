@@ -1,18 +1,13 @@
-import ConfigStore
 import PadModel
 import SwiftUI
 
 /// The content of the settings window.
 public struct SettingsView: View {
-    @State private var model: SettingsModel
+    private let model: SettingsModel
     private let teacher: ShapeTeacher
 
-    public init(file: ConfigFile, teacher: ShapeTeacher) {
-        self.init(model: SettingsModel(file: file), teacher: teacher)
-    }
-
-    init(model: SettingsModel, teacher: ShapeTeacher) {
-        _model = State(initialValue: model)
+    public init(model: SettingsModel, teacher: ShapeTeacher) {
+        self.model = model
         self.teacher = teacher
     }
 
@@ -36,6 +31,7 @@ public struct SettingsView: View {
                 }
             }
             .padding(.top, 8)
+            .overlay(alignment: .bottom) { NoticeBar(model: model) }
         }
         .frame(minWidth: 940, minHeight: 620)
         .alert("The config was not saved", isPresented: $model.failure.isPresent) {

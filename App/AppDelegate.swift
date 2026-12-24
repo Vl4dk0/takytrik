@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private nonisolated static let longestQuit = 2.0
 
     let session = PadSession()
+    private(set) lazy var settings = SettingsModel(file: session.file)
     private var permissionWindow: NSWindow?
     private var terminationSignal: (any DispatchSourceSignal)?
 

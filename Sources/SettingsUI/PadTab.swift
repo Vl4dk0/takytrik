@@ -6,14 +6,11 @@ struct PadTab: View {
     var body: some View {
         VStack(spacing: 12) {
             AppRow(model: model)
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
                 PadEditor(model: model)
                 Divider()
-                ScrollView {
-                    PadInspector(model: model)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(width: 300)
+                PadInspector(model: model)
+                    .frame(width: 310)
             }
         }
         .padding()

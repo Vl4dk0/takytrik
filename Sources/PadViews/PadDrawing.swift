@@ -1,18 +1,18 @@
 import PadModel
 import SwiftUI
 
-/// Where `PadView` draws each part: the frames of `PadGeometry`, scaled to the view, y downwards, with gaps between.
-struct PadDrawing {
+/// Where each part is drawn: the frames of `PadGeometry`, scaled to the view, y downwards, with gaps between.
+public struct PadDrawing {
     /// The width of the reference drawing in its own units.
     nonisolated static let referenceWidth = 964.0
 
     let geometry: PadGeometry
     /// Points per unit of the reference drawing.
-    let unit: Double
+    public let unit: Double
     /// The part of the view inside the rim, which stands for the sensor.
     let surface: CGRect
 
-    init(geometry: PadGeometry, in view: CGSize) {
+    public init(geometry: PadGeometry, in view: CGSize) {
         self.geometry = geometry
         unit = view.width / Self.referenceWidth
         surface = CGRect(origin: .zero, size: view).insetBy(dx: 16 * unit, dy: 16 * unit)
@@ -26,14 +26,14 @@ struct PadDrawing {
     }
 
     /// The zones the layout uses, buttons first.
-    var zones: [PadGeometry.Zone] {
+    public var zones: [PadGeometry.Zone] {
         geometry.buttons.indices.map { .button($0) }
             + PadModel.Edge.allCases.filter { geometry.sliders[$0] != nil }.map { .slider($0) }
             + [.middle]
     }
 
     /// The drawn frame of a zone, or `nil` for one the layout does not use.
-    func frame(of zone: PadGeometry.Zone) -> CGRect? {
+    public func frame(of zone: PadGeometry.Zone) -> CGRect? {
         let millimetres: CGRect? =
             switch zone {
             case .button(let index): geometry.buttons.indices.contains(index) ? geometry.buttons[index] : nil
@@ -54,7 +54,7 @@ struct PadDrawing {
     }
 
     /// A corner of a zone in a corner of the pad follows the rounding of the pad.
-    func shape(of frame: CGRect) -> UnevenRoundedRectangle {
+    public func shape(of frame: CGRect) -> UnevenRoundedRectangle {
         let left = frame.minX <= surface.minX + 0.5
         let right = frame.maxX >= surface.maxX - 0.5
         let top = frame.minY <= surface.minY + 0.5

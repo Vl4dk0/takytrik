@@ -1,0 +1,110 @@
+import PadModel
+import PadViews
+import SwiftUI
+
+/// The pad as an editor. It is one stop for the Tab key, and the arrow keys move the selection inside it.
+struct PadCanvas: View {
+    let model: SettingsModel
+
+    @State private var drag: ButtonDrag?
+    @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let layout = model.config.resolved(for: model.app)
+        let inherited = model.inheritedZones
+        GeometryReader { proxy in
+            let drawing = drawing(of: layout, in: proxy.size)
+            let preview = self.drawing(of: arranged(layout), in: proxy.size)
+            ZStack(alignment: .topLeading) {
+                ForEach(drawing.zones, id: \.self) { zone in
+                    let isDragged = drag.map { zone == .button($0.source) } ?? false
+                    if let frame = isDragged ? drawing.frame(of: zone) : preview.frame(of: place(of: zone)) {
+                        PadPart(
+                            model: model,
+                            layout: layout,
+                            zone: zone,
+                            drawing: drawing,
+                            frame: frame,
+                            isInherited: inherited.contains(zone),
+                            isDragged: isDragged
+                        ) {
+                            isFocused = true
+                            model.select(zone)
+                        }
+                        .frame(width: frame.width, height: frame.height)
+                        .shadow(color: .black.opacity(isDragged ? 0.5 : 0), radius: 8, y: 3)
+                        .offset(x: frame.minX + (isDragged ? drag?.offset ?? 0 : 0), y: frame.minY)
+                        .animation(drag == nil || isDragged || reducesMotion ? nil : .snappy, value: drag?.target)
+                        .zIndex(isDragged ? 1 : 0)
+                        .gesture(
+                            reorder(zone, of: layout.buttons.indices, in: drawing),
+                            isEnabled: isMovable(zone, in: layout)
+                        )
+                    }
+                }
+            }
+        }
+        .aspectRatio(PadView.builtInSize.width / PadView.builtInSize.height, contentMode: .fit)
+        .background {
+            PadRim().fill(PadPalette.pad).strokeBorder(.white.opacity(0.25), lineWidth: 2)
+        }
+        .environment(\.colorScheme, .dark)
+        .focusable(interactions: .edit)
+        .modifier(KeyboardFocusRing(outline: PadRim(), isFocused: $isFocused))
+        .onMoveCommand { moveSelection($0, in: layout) }
+        .onDeleteCommand(perform: model.removeSelection)
+        .onExitCommand { model.part = nil }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pad")
+    }
+
+    private func drawing(of layout: ResolvedLayout, in size: CGSize) -> PadDrawing {
+        PadDrawing(geometry: PadGeometry(size: PadView.builtInSize, layout: layout), in: size)
+    }
+
+    /// The layout as it is after a drop.
+    private func arranged(_ layout: ResolvedLayout) -> ResolvedLayout {
+        var layout = layout
+        if let drag { layout.buttons.move(from: drag.source, to: drag.target) }
+        return layout
+    }
+
+    private func place(of zone: PadGeometry.Zone) -> PadGeometry.Zone {
+        if let drag, case .button(let index) = zone { .button(drag.position(of: index)) } else { zone }
+    }
+
+    private func isMovable(_ zone: PadGeometry.Zone, in layout: ResolvedLayout) -> Bool {
+        if case .button = zone { layout.buttons.count > 1 } else { false }
+    }
+
+    private func reorder(_ zone: PadGeometry.Zone, of row: Range<Int>, in drawing: PadDrawing) -> some Gesture {
+        DragGesture(minimumDistance: 5, coordinateSpace: .global)
+            .onChanged { value in
+                guard case .button(let source) = zone, let frame = drawing.frame(of: zone) else { return }
+                if drag == nil {
+                    isFocused = true
+                    model.select(zone)
+                }
+                // The other buttons count in their own places, so a preview that moves them cannot change the target.
+                let centre = frame.midX + value.translation.width
+                let target = row.count { index in
+                    index != source && (drawing.frame(of: .button(index))?.midX ?? .infinity) < centre
+                }
+                drag = ButtonDrag(source: source, target: target, offset: value.translation.width)
+            }
+            .onEnded { _ in
+                if let drag, drag.target != drag.source { model.moveButton(from: drag.source, to: drag.target) }
+                drag = nil
+            }
+    }
+
+    private func moveSelection(_ direction: MoveCommandDirection, in layout: ResolvedLayout) {
+        let zones = drawing(of: layout, in: PadView.builtInSize).zones
+        let step = direction == .right || direction == .down ? 1 : -1
+        guard let current = model.selectedZone.flatMap(zones.firstIndex) else {
+            return model.select(step > 0 ? zones[0] : zones[zones.count - 1])
+        }
+        model.select(zones[min(max(current + step, 0), zones.count - 1)])
+    }
+}

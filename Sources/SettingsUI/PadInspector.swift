@@ -4,19 +4,28 @@ struct PadInspector: View {
     let model: SettingsModel
 
     var body: some View {
-        let row = model.config.row(for: model.app)
-        switch model.part {
-        case .button(let index) where index < row.count:
-            ButtonInspector(model: model, index: index, row: row)
-                .id("\(model.app ?? "") \(index)")
-        case .slider(let edge):
-            SliderInspector(model: model, edge: edge)
-                .id("\(model.app ?? "") \(edge.rawValue)")
-        case .shapes:
-            ShapesInspector(model: model)
-        default:
-            Text("Click a part of the pad to change it.")
-                .foregroundStyle(.secondary)
+        let app = model.app
+        let layout = model.config.resolved(for: app)
+        Form {
+            switch model.part {
+            case .button(let index) where index < layout.buttons.count:
+                ButtonInspector(model: model, index: index, row: layout.buttons)
+                    .id("\(app ?? "") \(index)")
+            case .slider(let edge):
+                if let slider = layout.sliders[edge] {
+                    SliderInspector(model: model, edge: edge, slider: slider)
+                        .id("\(app ?? "") \(edge.rawValue)")
+                } else {
+                    LayoutInspector(model: model)
+                }
+            case .shapes:
+                ShapesInspector(model: model)
+            default:
+                LayoutInspector(model: model)
+            }
         }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 0, for: .scrollContent)
     }
 }

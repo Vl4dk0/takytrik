@@ -1,75 +1,56 @@
 import PadModel
-import PadViews
 import SwiftUI
 
-/// The pad, where a click on a part selects it, and a way into the parts that are off.
+/// The pad with the commands that add parts to it.
 struct PadEditor: View {
     let model: SettingsModel
 
+    @State private var isAddingButton = false
+
     var body: some View {
-        let layout = model.config.resolved(for: model.app)
-        VStack(spacing: 12) {
-            PadView(layout: layout, highlighted: highlighted, inherited: inherited(layout)) { zone in
-                model.part =
-                    switch zone {
-                    case .button(let index): .button(index)
-                    case .slider(let edge): .slider(edge)
-                    case .middle: .shapes
-                    }
-            }
-            .background {
-                PadRim().fill(PadPalette.pad).strokeBorder(.white.opacity(0.25), lineWidth: 2)
-            }
-            .environment(\.colorScheme, .dark)
+        let app = model.app
+        let own = model.config.layout(for: app)
+        let layout = model.config.resolved(for: app)
+        let freeEdges = PadModel.Edge.allCases.filter { layout.sliders[$0] == nil }
+        VStack(alignment: .leading, spacing: 10) {
+            PadCanvas(model: model)
+                .id(app)
+            OriginCaption(model: model)
             HStack {
                 if layout.buttons.count < Layout.maxButtons {
-                    Button("Add Button", systemImage: "plus") { addButton() }
+                    Button("Add Button", systemImage: "plus") { isAddingButton = true }
+                        .popover(isPresented: $isAddingButton) {
+                            ActionPicker(current: nil) { action in
+                                isAddingButton = false
+                                model.addButton(action)
+                            }
+                        }
+                }
+                if !freeEdges.isEmpty {
+                    Menu("Add Slider", systemImage: "slider.horizontal.3") {
+                        ForEach(freeEdges, id: \.self) { edge in
+                            Menu(edge.rawValue.capitalized) {
+                                SliderMenu(model: model, edge: edge)
+                            }
+                        }
+                    }
+                    .fixedSize()
                 }
                 // An empty row has no part to click, so its way back is here.
-                if model.app != nil, model.config.layout(for: model.app).buttons == [] {
-                    Button("Inherit Buttons", systemImage: "square.dashed") {
-                        model.edit { $0.updateLayout(for: model.app) { $0.buttons = nil } }
-                    }
+                if app != nil, own.buttons == [] {
+                    Button("Use the Buttons of Everything", action: model.useButtonsOfEverything)
                 }
-                ForEach(PadModel.Edge.allCases.filter { layout.sliders[$0] == nil }, id: \.self) { edge in
-                    Button("Add \(edge.rawValue.capitalized) Slider", systemImage: "slider.horizontal.3") {
-                        model.part = .slider(edge)
-                    }
-                }
-                Button("Shapes", systemImage: "scribble") { model.part = .shapes }
-            }
-            if model.app != nil {
-                Label("Dashed parts come from Everything", systemImage: "square.dashed")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Undo", systemImage: "arrow.uturn.backward", action: model.undo)
+                    .disabled(model.undoableEdit == nil)
+                    .help(model.undoableEdit.map { "Undo \($0.name)" } ?? "Nothing to undo")
+                    .labelStyle(.iconOnly)
+                Button("Redo", systemImage: "arrow.uturn.forward", action: model.redo)
+                    .disabled(model.redoableEdit == nil)
+                    .help(model.redoableEdit.map { "Redo \($0.name)" } ?? "Nothing to redo")
+                    .labelStyle(.iconOnly)
             }
             Spacer(minLength: 0)
         }
-    }
-
-    private var highlighted: PadGeometry.Zone? {
-        switch model.part {
-        case .button(let index): .button(index)
-        case .slider(let edge): .slider(edge)
-        case .shapes: .middle
-        case nil: nil
-        }
-    }
-
-    /// The parts that the layout of an app takes from Everything.
-    private func inherited(_ layout: ResolvedLayout) -> Set<PadGeometry.Zone> {
-        guard model.app != nil else { return [] }
-        let own = model.config.layout(for: model.app)
-        var zones = Set(PadModel.Edge.allCases.filter { own[$0] == .inherit }.map(PadGeometry.Zone.slider))
-        if own.buttons == nil { zones.formUnion(layout.buttons.indices.map(PadGeometry.Zone.button)) }
-        if layout.shapes.allSatisfy({ own[shape: $0.name] == .inherit }) { zones.insert(.middle) }
-        return zones
-    }
-
-    private func addButton() {
-        let app = model.app
-        let count = model.config.row(for: app).count
-        model.edit { $0.updateRow(for: app) { $0.append(PadButton(.named(.playPause))) } }
-        model.part = .button(count)
     }
 }

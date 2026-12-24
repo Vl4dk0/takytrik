@@ -4,46 +4,42 @@ import SwiftUI
 struct SliderInspector: View {
     let model: SettingsModel
     let edge: PadModel.Edge
+    let slider: PadModel.Slider
 
     var body: some View {
-        let app = model.app
-        let slider = model.config.resolved(for: app).sliders[edge]
-        let isInherited = app != nil && model.config.layout(for: app)[edge] == .inherit
-        VStack(alignment: .leading, spacing: 12) {
-            Text("\(edge.rawValue.capitalized) slider").font(.headline)
-            if let app {
-                InheritanceBar(isInherited: isInherited) {
-                    model.edit { $0.overrideSlider(edge, for: app) }
-                } inherit: {
-                    set(.inherit)
+        let app = model.app.map(AppInfo.init)
+        let isInherited = app != nil && model.config.layout(for: model.app)[edge] == .inherit
+        Section(edge.title) {
+            if isInherited, let app { InheritedRow(app: app.name, copied: "this slider") }
+            Picker(
+                "Controls",
+                selection: Binding {
+                    SliderChoice(slider)
+                } set: { choice in
+                    model.setSlider(edge, choice.slider)
                 }
+            ) {
+                ForEach(NamedSlider.allCases, id: \.self) { named in
+                    Label(named.label, systemImage: named.icon).tag(SliderChoice.named(named))
+                }
+                Divider()
+                Label("Two actions of your own", systemImage: "slider.horizontal.3").tag(SliderChoice.custom)
             }
-            Group {
-                Picker(
-                    "Controls",
-                    selection: Binding {
-                        SliderChoice(slider)
-                    } set: { choice in
-                        set(choice.slot)
-                    }
-                ) {
-                    Text("Off").tag(SliderChoice.off)
-                    Divider()
-                    ForEach(NamedSlider.allCases, id: \.self) { named in
-                        Label(named.label, systemImage: named.icon).tag(SliderChoice.named(named))
-                    }
-                    Divider()
-                    Label("Two actions of your own", systemImage: "slider.horizontal.3").tag(SliderChoice.custom)
-                }
-                if case .custom(let custom) = slider {
-                    CustomSliderFields(slider: custom) { set(.set(.custom($0))) }
-                }
+            if case .custom(let custom) = slider {
+                CustomSliderFields(slider: custom) { model.setSlider(edge, .custom($0), isTyping: $1) }
             }
-            .disabled(isInherited)
+            Button("Remove \(edge.title)", systemImage: "trash", role: .destructive) { model.removeSlider(edge) }
+        }
+        if let app, !isInherited {
+            UseEverythingSection(
+                title: "Use the Slider of Everything",
+                consequence: "Replaces \(slider.label) of \(app.name) with \(sliderOfEverything).",
+                action: { model.useSliderOfEverything(edge) }
+            )
         }
     }
 
-    private func set(_ slot: Slot<PadModel.Slider>) {
-        model.edit { $0.updateLayout(for: model.app) { $0[edge] = slot } }
+    private var sliderOfEverything: String {
+        if case .set(let slider) = model.config.everything[edge] { slider.label } else { "no slider" }
     }
 }

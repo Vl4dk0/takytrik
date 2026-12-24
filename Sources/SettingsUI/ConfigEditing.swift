@@ -41,19 +41,6 @@ extension Config {
         updateLayout(for: app) { $0.buttons = row }
     }
 
-    /// Copies what Everything does into the app layout, so that it can differ.
-    mutating func overrideSlider(_ edge: PadModel.Edge, for app: String) {
-        let base: Slot<PadModel.Slider> =
-            if case .set(let slider) = everything[edge] { .set(slider) } else { .off }
-        updateLayout(for: app) { $0[edge] = base }
-    }
-
-    mutating func overrideShape(_ name: String, for app: String) {
-        let base: Slot<Action> =
-            if case .set(let action) = everything[shape: name] { .set(action) } else { .off }
-        updateLayout(for: app) { $0[shape: name] = base }
-    }
-
     /// `nil` turns the shape off. Everything has nothing to switch off, so it drops the name.
     mutating func setShapeAction(_ action: Action?, named name: String, for app: String?) {
         let slot: Slot<Action> = action.map(Slot.set) ?? (app == nil ? .inherit : .off)
@@ -67,5 +54,11 @@ extension Config {
         for index in apps.indices {
             apps[index].layout[shape: name] = .inherit
         }
+    }
+}
+
+extension [PadButton] {
+    mutating func move(from source: Int, to target: Int) {
+        insert(remove(at: source), at: target)
     }
 }

@@ -3,7 +3,8 @@ import SwiftUI
 
 struct CustomSliderFields: View {
     let slider: CustomSlider
-    let save: (CustomSlider) -> Void
+    /// The flag tells that the change is typed text.
+    let save: (CustomSlider, Bool) -> Void
 
     var body: some View {
         LabeledContent("Down or left") {
@@ -12,26 +13,26 @@ struct CustomSliderFields: View {
         LabeledContent("Up or right") {
             ActionField(action: slider.increase) { action in change { $0.increase = action } }
         }
-        LabeledContent("Label") {
-            TextField(
-                "Label",
-                text: Binding {
-                    slider.label ?? ""
-                } set: { label in
-                    change { $0.label = label.isEmpty ? nil : label }
-                },
-                prompt: Text(PadModel.Slider.custom(slider).label)
-            )
-            .labelsHidden()
-        }
+        TextField(
+            "Label",
+            text: Binding {
+                slider.label ?? ""
+            } set: { label in
+                // A field also reports its text when it only gets or loses the keyboard.
+                guard label != slider.label ?? "" else { return }
+                change(isTyping: true) { $0.label = label.isEmpty ? nil : label }
+            },
+            prompt: Text(PadModel.Slider.custom(slider).label)
+        )
+        .textFieldStyle(.roundedBorder)
         LabeledContent("Icon") {
             IconField(icon: slider.icon, automatic: "slider.horizontal.3") { icon in change { $0.icon = icon } }
         }
     }
 
-    private func change(_ change: (inout CustomSlider) -> Void) {
+    private func change(isTyping: Bool = false, _ change: (inout CustomSlider) -> Void) {
         var copy = slider
         change(&copy)
-        save(copy)
+        save(copy, isTyping)
     }
 }
