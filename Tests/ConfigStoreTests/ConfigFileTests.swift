@@ -38,6 +38,15 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
 
     try contents(.none).write(to: file.url, options: .atomic)
     try await expectSoon { file.config.indicator == .none }
+
+    let broken = Data("{ \"version\": 1,".utf8)
+    try broken.write(to: file.url)
+    try await expectSoon { file.error != nil }
+    #expect(file.config.indicator == .none)
+    #expect(try Data(contentsOf: file.url) == broken)
+
+    try contents(.small).write(to: file.url)
+    try await expectSoon { file.error == nil && file.config.indicator == .small }
 }
 
 @MainActor
