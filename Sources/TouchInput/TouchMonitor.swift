@@ -1,17 +1,42 @@
+import AppKit
 import PadModel
 import Synchronization
 
 /// Feeds the engine with touches and the held key, and applies its pointer rule.
+///
+/// A permission or a tap that is lost after the start comes back without help.
 public final class TouchMonitor: Sendable {
-    private let engine: Mutex<any GestureEngine>
-
     /// Every event of the engine, in order.
     public let events: AsyncStream<PadEvent>
     private let continuation: AsyncStream<PadEvent>.Continuation
 
-    public init(engine: any GestureEngine, key: Set<HoldKey>) {
-        self.engine = Mutex(engine)
-        (events, continuation) = AsyncStream.makeStream()
+    private let core: SharedCore
+    private let pointerOptions: CGEventTapOptions
+    private let running = Mutex<Running?>(nil)
+
+    private struct Running: @unchecked Sendable {
+        let taps: EventTaps
+        let trackpads: Trackpads
+        let observers: [any NSObjectProtocol]
+        /// App Nap would delay the timers that watch over the pointer tap.
+        let activity: any NSObjectProtocol
+    }
+
+    public convenience init(engine: any GestureEngine, key: Set<HoldKey>) {
+        self.init(engine: engine, key: key, pointerOptions: .defaultTap)
+    }
+
+    init(engine: any GestureEngine, key: Set<HoldKey>, pointerOptions: CGEventTapOptions) {
+        let (events, continuation) = AsyncStream.makeStream(of: PadEvent.self)
+        self.events = events
+        self.continuation = continuation
+        self.pointerOptions = pointerOptions
+        core = SharedCore(InputCore(engine: engine, key: key) { continuation.yield($0) })
+    }
+
+    deinit {
+        stop()
+        continuation.finish()
     }
 
     public enum StartError: Error {
@@ -20,13 +45,55 @@ public final class TouchMonitor: Sendable {
         case trackpadUnavailable
     }
 
-    public func start() throws(StartError) {}
-
-    public func stop() {}
-
-    public func setLayout(_ layout: ResolvedLayout) {
-        engine.withLock { $0.layout = layout }
+    public func start() throws(StartError) {
+        try running.withLock { running throws(StartError) in
+            guard running == nil else { return }
+            guard let framework = MultitouchFramework() else { throw .trackpadUnavailable }
+            let taps = EventTaps(core: core, pointerOptions: pointerOptions)
+            guard taps.start() else { throw .permissionMissing }
+            let trackpads = Trackpads(
+                framework: framework,
+                onFrame: { [core] frame, pad in core.run { $0.touched(frame, pad: pad, at: $1) } },
+                onRestart: { [core] in core.run { $0.interrupt(at: $1) } }
+            )
+            trackpads.start()
+            running = Running(
+                taps: taps,
+                trackpads: trackpads,
+                observers: observeSession(trackpads),
+                activity: ProcessInfo.processInfo.beginActivity(
+                    options: .userInitiatedAllowingIdleSystemSleep,
+                    reason: "Watches over the trackpad"
+                )
+            )
+        }
     }
 
-    public func setKey(_ key: Set<HoldKey>) {}
+    /// Ends a hold in progress, so `events` gets its last events before this returns.
+    public func stop() {
+        guard let old = running.withLock({ $0.take() }) else { return }
+        old.trackpads.stop()
+        old.taps.stop()
+        old.observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        ProcessInfo.processInfo.endActivity(old.activity)
+    }
+
+    public func setLayout(_ layout: ResolvedLayout) {
+        core.run { core, _ in core.setLayout(layout) }
+    }
+
+    public func setKey(_ key: Set<HoldKey>) {
+        core.run { $0.setKey(key, at: $1) }
+    }
+
+    private func observeSession(_ trackpads: Trackpads) -> [any NSObjectProtocol] {
+        func observe(_ name: Notification.Name, _ action: @escaping @Sendable () -> Void) -> any NSObjectProtocol {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: nil) { _ in action() }
+        }
+        return [
+            observe(NSWorkspace.willSleepNotification) { trackpads.willSleep() },
+            observe(NSWorkspace.didWakeNotification) { trackpads.didWake() },
+            observe(NSWorkspace.sessionDidResignActiveNotification) { [core] in core.run { $0.interrupt(at: $1) } },
+        ]
+    }
 }
