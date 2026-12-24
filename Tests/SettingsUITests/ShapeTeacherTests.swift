@@ -19,6 +19,9 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     #expect(teacher.samples.isEmpty)
 
     teacher.start(replacing: nil, among: [:])
+    draw(line, on: teacher)
+    #expect(teacher.samples.isEmpty, "another window has the keyboard")
+    teacher.isTeaching = true
     teacher.handle(.strokeBegan(pad: CGSize(width: 124.8, height: 76.8)))
     teacher.handle(.strokeMoved(line[0]))
     teacher.handle(.cancelled)
@@ -33,6 +36,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     let circle = try #require(shapes["Circle"]).samples
     let teacher = ShapeTeacher()
     teacher.start(replacing: nil, among: shapes)
+    teacher.isTeaching = true
     draw([CGPoint(x: 40, y: 30), CGPoint(x: 43, y: 30)], on: teacher)
     #expect(teacher.wasRejected && teacher.samples.isEmpty)
 

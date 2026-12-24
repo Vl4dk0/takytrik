@@ -21,6 +21,12 @@ struct PadEditor: View {
                 if layout.buttons.count < Layout.maxButtons {
                     Button("Add Button", systemImage: "plus") { addButton() }
                 }
+                // An empty row has no part to click, so its way back is here.
+                if model.app != nil, model.config.layout(for: model.app).buttons == [] {
+                    Button("Inherit Buttons", systemImage: "square.dashed") {
+                        model.edit { $0.updateLayout(for: model.app) { $0.buttons = nil } }
+                    }
+                }
                 ForEach(PadModel.Edge.allCases.filter { layout.sliders[$0] == nil }, id: \.self) { edge in
                     Button("Add \(edge.rawValue.capitalized) Slider", systemImage: "slider.horizontal.3") {
                         model.part = .slider(edge)

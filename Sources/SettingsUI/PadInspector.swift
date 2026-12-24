@@ -4,9 +4,10 @@ struct PadInspector: View {
     let model: SettingsModel
 
     var body: some View {
+        let row = model.config.row(for: model.app)
         switch model.part {
-        case .button(let index) where index < model.config.row(for: model.app).count:
-            ButtonInspector(model: model, index: index)
+        case .button(let index) where index < row.count:
+            ButtonInspector(model: model, index: index, row: row)
                 .id("\(model.app ?? "") \(index)")
         case .slider(let edge):
             SliderInspector(model: model, edge: edge)

@@ -50,6 +50,9 @@ private func snapshot(
     model.app = "com.apple.Preview"
     model.part = .button(0)
     try window("inherited")
+    model.edit { $0.updateLayout(for: model.app) { $0.buttons = [] } }
+    model.part = nil
+    try window("empty-row")
     model.tab = .shapes
     try window("shapes")
     model.tab = .general
@@ -60,6 +63,7 @@ private func snapshot(
         "teach",
         size: CGSize(width: 440, height: 480)
     ) {
+        teacher.isTeaching = true
         teacher.handle(.strokeBegan(pad: CGSize(width: 124.8, height: 76.8)))
         for step in 0...30 {
             teacher.handle(.strokeMoved(CGPoint(x: 30 + Double(step) * 2, y: 40 + 15 * sin(Double(step) / 5))))

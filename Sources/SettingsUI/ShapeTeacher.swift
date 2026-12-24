@@ -4,9 +4,12 @@ import PadEngine
 import PadModel
 
 /// Collects the samples of a shape. While it is teaching, it gets the pad events and no action runs.
+/// The samples stay while teaching pauses.
 @Observable
 public final class ShapeTeacher {
-    public private(set) var isTeaching = false
+    public internal(set) var isTeaching = false {
+        didSet { if !isTeaching { stroke = [] } }
+    }
 
     private(set) var samples: [Stroke] = []
     /// The points of the drawing in progress.
@@ -22,17 +25,12 @@ public final class ShapeTeacher {
     /// A known shape that a sample is taken for.
     var similarShape: String? { samples.lazy.compactMap(known.lookalike).first }
 
+    /// Begins a lesson without samples. Teaching waits for `isTeaching`.
     func start(replacing name: String?, among shapes: [String: PadModel.Shape]) {
         known = ShapeRecognizer(shapes: shapes.filter { $0.key != name }.mapValues(\.samples))
         samples = []
         stroke = []
         wasRejected = false
-        isTeaching = true
-    }
-
-    func stop() {
-        isTeaching = false
-        stroke = []
     }
 
     func removeLast() {

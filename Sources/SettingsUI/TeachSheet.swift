@@ -7,6 +7,8 @@ struct TeachSheet: View {
     let replacing: String?
 
     @Environment(\.dismiss) private var dismiss
+    /// Of the sheet, which is a window of its own and takes the keyboard from the settings window.
+    @Environment(\.controlActiveState) private var windowState
     @State private var name = ""
 
     var body: some View {
@@ -64,7 +66,8 @@ struct TeachSheet: View {
         .padding()
         .frame(width: 440)
         .onAppear { teacher.start(replacing: replacing, among: model.config.shapes) }
-        .onDisappear(perform: teacher.stop)
+        .onChange(of: windowState, initial: true) { teacher.isTeaching = windowState == .key }
+        .onDisappear { teacher.isTeaching = false }
     }
 
     private var finalName: String { replacing ?? name.trimmingCharacters(in: .whitespaces) }

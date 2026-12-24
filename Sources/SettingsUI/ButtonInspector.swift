@@ -4,10 +4,11 @@ import SwiftUI
 struct ButtonInspector: View {
     let model: SettingsModel
     let index: Int
+    /// The row with the button. It comes from the parent, because an edit by hand can shorten the row in the config.
+    let row: [PadButton]
 
     var body: some View {
         let app = model.app
-        let row = model.config.row(for: app)
         let button = row[index]
         let isInherited = app != nil && model.config.layout(for: app).buttons == nil
         VStack(alignment: .leading, spacing: 12) {
