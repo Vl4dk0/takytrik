@@ -15,10 +15,10 @@ struct SliderPill: View {
                 .accessibilityLabel(slider.label)
             if let level {
                 Capsule()
-                    .fill(.white.opacity(0.18))
+                    .fill(.primary.opacity(0.18))
                     .overlay(alignment: .leading) {
                         Capsule()
-                            .fill(.white)
+                            .fill(.primary)
                             .frame(width: 184 * level)
                     }
                     .frame(width: 184, height: 7)

@@ -6,6 +6,10 @@ final class ClickThroughPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
+    /// AppKit asks this undocumented method how to draw glass, and frosts it in a window that is not key. Without the
+    /// answer the indicator only looks inactive.
+    @objc func _hasActiveAppearance() -> Bool { true }
+
     init(content: some View) {
         super.init(
             contentRect: CGRect(x: 0, y: 0, width: 520, height: 400),

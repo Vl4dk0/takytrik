@@ -14,6 +14,7 @@ struct FingerDot: View {
                     .fill(.white.opacity(0.95))
                     .frame(width: 58 * unit, height: 58 * unit)
             }
+            .shadow(color: .black.opacity(0.3), radius: 6 * unit)
             .accessibilityHidden(true)
     }
 }

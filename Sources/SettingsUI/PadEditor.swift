@@ -17,6 +17,10 @@ struct PadEditor: View {
                     case .middle: .shapes
                     }
             }
+            .background {
+                PadRim().fill(PadPalette.pad).strokeBorder(.white.opacity(0.25), lineWidth: 2)
+            }
+            .environment(\.colorScheme, .dark)
             HStack {
                 if layout.buttons.count < Layout.maxButtons {
                     Button("Add Button", systemImage: "plus") { addButton() }

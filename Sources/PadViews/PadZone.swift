@@ -72,7 +72,7 @@ struct PadZone: View {
                 shape.strokeBorder(PadPalette.hairline, lineWidth: 2 * drawing.unit)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isHighlighted && zone != .middle ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
     }
 
     private var name: String {

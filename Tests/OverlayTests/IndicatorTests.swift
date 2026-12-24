@@ -6,7 +6,7 @@ import Testing
 
 @testable import Overlay
 
-/// Writes what the indicator and the pad look like to `.build/snapshots/`, to compare with the reference pictures.
+/// Writes what the indicator and the pad look like to `.build/snapshots/`. Glass and the text on it draw only on screen.
 @Test func snapshots() throws {
     let folder = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -55,10 +55,16 @@ import Testing
         ("pad-chrome", AnyView(PadView(layout: chrome, highlighted: .button(3)).frame(width: 964))),
     ]
     for (name, view) in views {
-        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
-        renderer.scale = 2
-        let image = try #require(renderer.cgImage)
-        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(origin: .zero, size: host.fittingSize)
+        let window = NSWindow(contentRect: host.frame, styleMask: [], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: image)
+        let png = try #require(image.representation(using: .png, properties: [:]))
         try png.write(to: folder.appending(path: "\(name).png"))
     }
 }

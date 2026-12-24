@@ -5,9 +5,13 @@ struct PanelContent: View {
     let model: IndicatorModel
 
     var body: some View {
-        IndicatorView(style: model.style, state: model.state)
-            .opacity(model.isVisible ? 1 : 0)
-            .padding(32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        // Glass cannot sample other glass, so the card and the pill under it share a container.
+        GlassEffectContainer(spacing: 0) {
+            if model.isVisible {
+                IndicatorView(style: model.style, state: model.state)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }

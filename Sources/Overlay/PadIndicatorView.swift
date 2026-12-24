@@ -18,8 +18,7 @@ struct PadIndicatorView: View {
                 stroke: stroke
             )
             .frame(width: 420)
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
+            .glassEffect(.regular, in: PadRim())
 
             if case .stroke(_, let result?) = state.mark {
                 ShapePill(result: result)

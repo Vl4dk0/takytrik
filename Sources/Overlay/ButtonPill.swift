@@ -10,6 +10,7 @@ struct ButtonPill: View {
             Image(systemName: button.icon)
                 .font(.system(size: 15, weight: .semibold))
                 .frame(width: 32, height: 32)
+                .foregroundStyle(.white)
                 .background(PadPalette.highlight, in: .circle)
                 .accessibilityHidden(true)
             Text(button.label)

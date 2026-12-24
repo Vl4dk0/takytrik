@@ -3,15 +3,18 @@ import SwiftUI
 
 /// Where `PadView` draws each part: the frames of `PadGeometry`, scaled to the view, y downwards, with gaps between.
 struct PadDrawing {
+    /// The width of the reference drawing in its own units.
+    nonisolated static let referenceWidth = 964.0
+
     let geometry: PadGeometry
-    /// Points per unit of the reference drawing, which is 964 units wide.
+    /// Points per unit of the reference drawing.
     let unit: Double
     /// The part of the view inside the rim, which stands for the sensor.
     let surface: CGRect
 
     init(geometry: PadGeometry, in view: CGSize) {
         self.geometry = geometry
-        unit = view.width / 964
+        unit = view.width / Self.referenceWidth
         surface = CGRect(origin: .zero, size: view).insetBy(dx: 16 * unit, dy: 16 * unit)
     }
 
