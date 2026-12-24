@@ -1,0 +1,2 @@
+// Local.xcconfig holds the signing identity of one Mac and is not in git.
+#include? "../Local.xcconfig"

@@ -1,0 +1,5 @@
+// Copy to Local.xcconfig. List the identities of this Mac with: security find-identity -v -p codesigning
+// Keep the same identity for every build. macOS ties the Accessibility permission to it.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = SHA-1 hash of an Apple Development identity
+DEVELOPMENT_TEAM = team ID
