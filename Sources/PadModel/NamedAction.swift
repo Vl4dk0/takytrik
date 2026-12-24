@@ -14,7 +14,7 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
     case missionControl = "mac.missionControl"
     case appWindows = "mac.appWindows"
     case showDesktop = "mac.showDesktop"
-    case spotlight = "mac.spotlight"
+    case raycast = "mac.raycast"
 
     case copy = "edit.copy"
     case paste = "edit.paste"
@@ -48,7 +48,7 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
         case .missionControl: "Mission Control"
         case .appWindows: "App Windows"
         case .showDesktop: "Show Desktop"
-        case .spotlight: "Spotlight"
+        case .raycast: "Raycast"
         case .copy: "Copy"
         case .paste: "Paste"
         case .cut: "Cut"
@@ -83,7 +83,7 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
         case .missionControl: "rectangle.3.group"
         case .appWindows: "macwindow.on.rectangle"
         case .showDesktop: "menubar.dock.rectangle"
-        case .spotlight: "magnifyingglass"
+        case .raycast: "magnifyingglass"
         case .copy: "square.on.square"
         case .paste: "list.clipboard"
         case .cut: "scissors"
@@ -115,7 +115,7 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
         switch self {
         case .playPause, .nextTrack, .previousTrack, .mute: .music
         case .sleepDisplay, .lockScreen, .screenshot, .screenshotArea, .screenshotTools: .screen
-        case .missionControl, .appWindows, .showDesktop, .spotlight: .mac
+        case .missionControl, .appWindows, .showDesktop, .raycast: .mac
         case .copy, .paste, .cut, .undo, .redo, .selectAll: .editing
         case .newTab, .closeTab, .nextTab, .reopenTab, .back, .forward, .reload, .minimize, .fullScreen, .lastApp:
             .tabsAndWindows

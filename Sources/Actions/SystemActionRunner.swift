@@ -99,8 +99,7 @@ public actor SystemActionRunner: ActionRunner {
         case .missionControl: PrivateAPI.tellDock("com.apple.expose.awake")
         case .appWindows: PrivateAPI.tellDock("com.apple.expose.front.awake")
         case .showDesktop: PrivateAPI.tellDock("com.apple.showdesktop.awake")
-        // The link opens Spotlight whether or not it has a keyboard shortcut.
-        case .spotlight: open(.link(URL(string: "spotlight://")!))
+        case .raycast: open(.app(bundleID: "com.raycast.macos"))
         // An app that hangs must not hold up the events after this one.
         case .minimize: Task { @concurrent in FrontWindow.current()?.minimize() }
         case .fullScreen: Task { @concurrent in FrontWindow.current()?.toggleFullScreen() }
@@ -109,7 +108,7 @@ public actor SystemActionRunner: ActionRunner {
             post { switcher.commit(holding: $0) }
         case .copy, .paste, .cut, .undo, .redo, .selectAll, .newTab, .closeTab, .nextTab, .reopenTab, .back,
             .forward, .reload:
-            if let stroke = Shortcuts.stroke(for: action, in: await KeyboardLayout.active()) {
+            if let stroke = Shortcuts.stroke(for: action) {
                 await type(stroke)
             }
         }

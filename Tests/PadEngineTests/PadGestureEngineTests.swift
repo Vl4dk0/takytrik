@@ -56,16 +56,16 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
 }
 
 @Test func nothingOfOneAppRunsInAnother() {
-    let safari = Config.initial.resolved(for: "com.apple.Safari")
+    let chrome = Config.initial.resolved(for: "com.google.Chrome")
     func results(_ before: TraceBuilder, _ gesture: (TraceBuilder) -> TraceBuilder) -> [PadEvent] {
-        var engine = PadGestureEngine(layout: safari)
+        var engine = PadGestureEngine(layout: chrome)
         var events = before.events.flatMap { engine.process($0) }
         events += engine.setLayout(layout)
         events += gesture(before).events.dropFirst(before.events.count).flatMap { engine.process($0) }
         return events
     }
     let hold = TraceBuilder().hold()
-    let start = [PadEvent.opened(safari)]
+    let start = [PadEvent.opened(chrome)]
 
     #expect(
         results(hold.touch(20, 70)) { $0.lift() }
@@ -75,7 +75,7 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
             == start + [.layoutChanged(layout), .buttonTouched(0), .buttonFired(0, layout.buttons[0].action)])
 
     let slide = results(hold.touch(122, 10).move(to: 122, 40)) { $0.move(to: 122, 60).lift() }
-    #expect(slide.suffix(2) == [.sliderEnded(.right, safari.sliders[.right]!), .layoutChanged(layout)])
+    #expect(slide.suffix(2) == [.sliderEnded(.right, chrome.sliders[.right]!), .layoutChanged(layout)])
 }
 
 @Test func aSecondFingerEndsThePadUntilAllLift() {
@@ -116,7 +116,7 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
 }
 
 @Test func aSteppedSliderNeedsAFullStepToTurnBack() {
-    var engine = PadGestureEngine(layout: Config.initial.resolved(for: "com.apple.Safari"))
+    var engine = PadGestureEngine(layout: Config.initial.resolved(for: "com.google.Chrome"))
     let start = TraceBuilder().hold().touch(122, 10).move(to: 122, 31)
     let jitter = start.move(to: 122, 29).move(to: 122, 31).move(to: 122, 29)
     let steps = jitter.move(to: 122, 9).lift().events.flatMap { engine.process($0) }.compactMap { event in

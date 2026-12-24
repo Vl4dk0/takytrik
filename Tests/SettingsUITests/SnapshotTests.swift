@@ -40,9 +40,9 @@ private func snapshot(
 
     model.part = .button(1)
     try window("everything-button")
-    model.app = "com.apple.Safari"
+    model.app = "com.google.Chrome"
     model.part = .slider(.left)
-    try window("safari-slider")
+    try window("chrome-slider")
     model.app = "com.apple.finder"
     model.part = .shapes
     try window("finder-shapes")
@@ -83,7 +83,7 @@ private func snapshot(
     }
 
     let broken = String(decoding: try model.config.fileData(), as: UTF8.self)
-        .replacing("\"edit.copy\"", with: "\"edit.cpoy\"")
+        .replacing("\"tab.new\"", with: "\"tab.nwe\"")
     try Data(broken.utf8).write(to: model.file.url)
     // An edit reads the file first, and the file stays as it is.
     model.edit { $0.indicator = .none }

@@ -60,7 +60,7 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
     #expect(
         ConfigFile(folder: folder).error?.problems == [
             ConfigProblem(
-                path: #"apps["com.apple.Safari"].buttons[1].icon"#,
+                path: #"apps["com.anthropic.claudefordesktop"].buttons[1].icon"#,
                 message: #"no SF Symbol has the name "no.such.symbol""#)
         ])
 }

@@ -20,7 +20,7 @@ enum Shortcuts {
     }
 
     /// The app shortcut behind a named action, or `nil` when the action works without one.
-    static func stroke(for action: NamedAction, in layouts: [KeyboardLayout]) -> KeyStroke? {
+    static func stroke(for action: NamedAction) -> KeyStroke? {
         switch action {
         case .copy: command("c")
         case .paste: command("v")
@@ -32,12 +32,11 @@ enum Shortcuts {
         case .closeTab: command("w")
         case .nextTab: KeyStroke([.ctrl], .special(.tab))
         case .reopenTab: KeyStroke([.cmd, .shift], .character("t"))
-        // Some layouts, such as Slovak, have no bracket keys. Browsers also take the arrows.
-        case .back: isUnshifted("[", in: layouts) ? command("[") : KeyStroke([.cmd], .special(.left))
-        case .forward: isUnshifted("]", in: layouts) ? command("]") : KeyStroke([.cmd], .special(.right))
+        case .back: command("[")
+        case .forward: command("]")
         case .reload: command("r")
         case .playPause, .nextTrack, .previousTrack, .mute, .sleepDisplay, .lockScreen, .screenshot,
-            .screenshotArea, .screenshotTools, .missionControl, .appWindows, .showDesktop, .spotlight, .minimize,
+            .screenshotArea, .screenshotTools, .missionControl, .appWindows, .showDesktop, .raycast, .minimize,
             .fullScreen, .lastApp:
             nil
         }
@@ -46,15 +45,12 @@ enum Shortcuts {
     /// US layouts type `+` with Shift and zoom in on `=`. Others have a `+` key of their own.
     static func zoom(in larger: Bool, layouts: [KeyboardLayout]) -> KeyStroke {
         guard larger else { return command("-") }
-        return command(isUnshifted("+", in: layouts) ? "+" : "=")
+        let isPlain = layouts.first?.key(for: "+", command: true)?.shift == false
+        return command(isPlain ? "+" : "=")
     }
 
     private static func command(_ character: Character) -> KeyStroke {
         KeyStroke([.cmd], .character(character))
-    }
-
-    private static func isUnshifted(_ character: Character, in layouts: [KeyboardLayout]) -> Bool {
-        layouts.first?.key(for: character, command: true)?.shift == false
     }
 }
 

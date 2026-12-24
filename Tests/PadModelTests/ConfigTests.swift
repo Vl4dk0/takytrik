@@ -10,7 +10,11 @@ private func config(_ parts: String) throws -> Config {
 @Test func initialConfigSurvivesSaving() throws {
     let config = Config.initial
     #expect(config.key == [.rightCommand])
-    #expect(config.apps.map(\.app) == ["com.apple.Safari", "com.apple.Notes", "com.apple.Music", "com.apple.finder"])
+    #expect(
+        config.apps.map(\.app) == [
+            "com.anthropic.claudefordesktop", "com.mitchellh.ghostty", "com.openai.codex", "com.google.antigravity",
+            "com.google.Chrome", "com.spotify.client", "com.colliderli.iina", "com.apple.finder",
+        ])
     #expect(try Config(data: config.fileData()) == config)
 }
 

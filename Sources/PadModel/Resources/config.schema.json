@@ -316,7 +316,7 @@
         "mac.missionControl",
         "mac.appWindows",
         "mac.showDesktop",
-        "mac.spotlight",
+        "mac.raycast",
         "edit.copy",
         "edit.paste",
         "edit.cut",

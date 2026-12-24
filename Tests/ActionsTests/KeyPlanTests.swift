@@ -99,16 +99,14 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord) {
 }
 
 @Test func shortcutsFollowTheKeyboardLayout() {
-    let us = layout(plain: [6: "z", 24: "=", 33: "["], shifted: [24: "+"])
+    let us = layout(plain: [6: "z", 24: "="], shifted: [24: "+"])
     let slovak = layout(plain: [16: "z", 18: "+"], shifted: [:])
     func chord(_ action: NamedAction, _ layout: KeyboardLayout) -> Chord? {
-        Shortcuts.stroke(for: action, in: [layout]).flatMap { Shortcuts.chord(for: $0, in: [layout]) }
+        Shortcuts.stroke(for: action).flatMap { Shortcuts.chord(for: $0, in: [layout]) }
     }
 
     #expect(chord(.undo, us) == Chord(code: 6, modifiers: [.cmd]))
     #expect(chord(.undo, slovak) == Chord(code: 16, modifiers: [.cmd]))
-    #expect(chord(.back, us) == Chord(code: 33, modifiers: [.cmd]))
-    #expect(chord(.back, slovak) == Chord(code: 123, modifiers: [.cmd]))
     #expect(Shortcuts.chord(for: Shortcuts.zoom(in: true, layouts: [us]), in: [us])?.code == 24)
     #expect(Shortcuts.chord(for: Shortcuts.zoom(in: true, layouts: [slovak]), in: [slovak])?.code == 18)
 }

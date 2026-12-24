@@ -2,7 +2,234 @@
   "$schema" : "./config.schema.json",
   "apps" : [
     {
-      "app" : "com.apple.Safari",
+      "app" : "com.anthropic.claudefordesktop",
+      "bottom" : {
+        "decrease" : {
+          "keys" : "shift+cmd+["
+        },
+        "icon" : "arrow.left.and.right",
+        "increase" : {
+          "keys" : "shift+cmd+]"
+        },
+        "label" : "Sessions"
+      },
+      "buttons" : [
+        {
+          "action" : {
+            "keys" : "cmd+n"
+          },
+          "icon" : "square.and.pencil",
+          "label" : "New"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+k"
+          },
+          "icon" : "command",
+          "label" : "Commands"
+        },
+        {
+          "action" : "page.back"
+        },
+        {
+          "action" : "page.forward"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+b"
+          },
+          "icon" : "sidebar.left",
+          "label" : "Sidebar"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+d"
+          },
+          "icon" : "plus.forwardslash.minus",
+          "label" : "Changes"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+j"
+          },
+          "icon" : "terminal",
+          "label" : "Terminal"
+        }
+      ],
+      "left" : "scroll"
+    },
+    {
+      "app" : "com.mitchellh.ghostty",
+      "bottom" : "switchTabs",
+      "buttons" : [
+        {
+          "action" : "tab.new"
+        },
+        {
+          "action" : "tab.close",
+          "label" : "Close"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+d"
+          },
+          "icon" : "rectangle.split.2x1",
+          "label" : "Split Right"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+d"
+          },
+          "icon" : "rectangle.split.1x2",
+          "label" : "Split Down"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+]"
+          },
+          "icon" : "rectangle.righthalf.inset.filled.arrow.right",
+          "label" : "Next Split"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+return"
+          },
+          "icon" : "arrow.up.left.and.arrow.down.right",
+          "label" : "Zoom Split"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+k"
+          },
+          "icon" : "eraser",
+          "label" : "Clear"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+p"
+          },
+          "icon" : "command",
+          "label" : "Commands"
+        }
+      ],
+      "left" : "scroll"
+    },
+    {
+      "app" : "com.openai.codex",
+      "bottom" : {
+        "decrease" : {
+          "keys" : "opt+cmd+["
+        },
+        "icon" : "arrow.left.and.right",
+        "increase" : {
+          "keys" : "opt+cmd+]"
+        },
+        "label" : "Chats"
+      },
+      "buttons" : [
+        {
+          "action" : {
+            "keys" : "cmd+n"
+          },
+          "icon" : "square.and.pencil",
+          "label" : "New"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+k"
+          },
+          "icon" : "command",
+          "label" : "Commands"
+        },
+        {
+          "action" : "page.back"
+        },
+        {
+          "action" : "page.forward"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+b"
+          },
+          "icon" : "sidebar.left",
+          "label" : "Sidebar"
+        },
+        {
+          "action" : {
+            "keys" : "opt+cmd+b"
+          },
+          "icon" : "plus.forwardslash.minus",
+          "label" : "Changes"
+        },
+        {
+          "action" : {
+            "keys" : "ctrl+`"
+          },
+          "icon" : "terminal",
+          "label" : "Terminal"
+        }
+      ],
+      "left" : "scroll"
+    },
+    {
+      "app" : "com.google.antigravity",
+      "bottom" : {
+        "decrease" : {
+          "keys" : "opt+up"
+        },
+        "icon" : "arrow.left.and.right",
+        "increase" : {
+          "keys" : "opt+down"
+        },
+        "label" : "Conversations"
+      },
+      "buttons" : [
+        {
+          "action" : {
+            "keys" : "cmd+n"
+          },
+          "icon" : "square.and.pencil",
+          "label" : "New"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+p"
+          },
+          "icon" : "command",
+          "label" : "Commands"
+        },
+        {
+          "action" : "page.back"
+        },
+        {
+          "action" : "page.forward"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+b"
+          },
+          "icon" : "sidebar.left",
+          "label" : "Sidebar"
+        },
+        {
+          "action" : {
+            "keys" : "shift+cmd+b"
+          },
+          "icon" : "sidebar.right",
+          "label" : "Side Panel"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+j"
+          },
+          "icon" : "terminal",
+          "label" : "Terminal"
+        }
+      ],
+      "left" : "scroll"
+    },
+    {
+      "app" : "com.google.Chrome",
       "bottom" : "zoom",
       "buttons" : [
         {
@@ -25,71 +252,24 @@
         },
         {
           "action" : {
-            "keys" : "shift+cmd+backslash"
+            "keys" : "shift+cmd+a"
           },
           "icon" : "square.grid.2x2",
           "label" : "Tabs"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+r"
-          },
-          "icon" : "doc.plaintext",
-          "label" : "Reader"
         }
       ],
       "left" : "scroll",
       "right" : "switchTabs"
     },
     {
-      "app" : "com.apple.Notes",
-      "bottom" : "undoRedo",
-      "buttons" : [
-        {
-          "action" : {
-            "keys" : "cmd+n"
-          },
-          "icon" : "square.and.pencil",
-          "label" : "New Note"
-        },
-        {
-          "action" : "edit.copy"
-        },
-        {
-          "action" : "edit.paste"
-        },
-        {
-          "action" : "edit.undo"
-        },
-        {
-          "action" : "edit.redo"
-        },
-        {
-          "action" : {
-            "keys" : "shift+cmd+l"
-          },
-          "icon" : "checklist",
-          "label" : "Checklist"
-        },
-        {
-          "action" : {
-            "keys" : "opt+cmd+f"
-          },
-          "icon" : "magnifyingglass",
-          "label" : "Search"
-        }
-      ],
-      "left" : "scroll"
-    },
-    {
-      "app" : "com.apple.Music",
+      "app" : "com.spotify.client",
       "bottom" : {
         "decrease" : {
-          "keys" : "opt+cmd+left"
+          "keys" : "shift+cmd+left"
         },
         "icon" : "arrow.left.and.right",
         "increase" : {
-          "keys" : "opt+cmd+right"
+          "keys" : "shift+cmd+right"
         },
         "label" : "Skip in track"
       },
@@ -98,14 +278,119 @@
           "action" : "media.previous"
         },
         {
-          "action" : "media.playPause",
-          "width" : 2
+          "action" : "media.playPause"
         },
         {
           "action" : "media.next"
+        },
+        {
+          "action" : {
+            "keys" : "opt+shift+b"
+          },
+          "icon" : "heart",
+          "label" : "Like"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+s"
+          },
+          "icon" : "shuffle",
+          "label" : "Shuffle"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+r"
+          },
+          "icon" : "repeat",
+          "label" : "Repeat"
+        },
+        {
+          "action" : {
+            "keys" : "opt+shift+q"
+          },
+          "icon" : "list.bullet",
+          "label" : "Queue"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+k"
+          },
+          "icon" : "magnifyingglass",
+          "label" : "Search"
         }
       ],
       "left" : "scroll"
+    },
+    {
+      "app" : "com.colliderli.iina",
+      "bottom" : {
+        "decrease" : {
+          "keys" : "left"
+        },
+        "icon" : "arrow.left.and.right",
+        "increase" : {
+          "keys" : "right"
+        },
+        "label" : "Skip in video"
+      },
+      "buttons" : [
+        {
+          "action" : {
+            "keys" : "cmd+left"
+          },
+          "icon" : "backward.fill",
+          "label" : "Previous"
+        },
+        {
+          "action" : {
+            "keys" : "space"
+          },
+          "icon" : "playpause.fill",
+          "label" : "Play/Pause"
+        },
+        {
+          "action" : {
+            "keys" : "cmd+right"
+          },
+          "icon" : "forward.fill",
+          "label" : "Next"
+        },
+        {
+          "action" : {
+            "keys" : "opt+cmd+["
+          },
+          "icon" : "tortoise",
+          "label" : "Slower"
+        },
+        {
+          "action" : {
+            "keys" : "opt+cmd+]"
+          },
+          "icon" : "hare",
+          "label" : "Faster"
+        },
+        {
+          "action" : {
+            "keys" : "v"
+          },
+          "icon" : "captions.bubble",
+          "label" : "Subtitles"
+        },
+        {
+          "action" : {
+            "keys" : "ctrl+cmd+p"
+          },
+          "icon" : "pip",
+          "label" : "PiP"
+        },
+        {
+          "action" : {
+            "keys" : "ctrl+cmd+f"
+          },
+          "icon" : "arrow.up.left.and.arrow.down.right",
+          "label" : "Full Screen"
+        }
+      ]
     },
     {
       "app" : "com.apple.finder",
@@ -199,9 +484,7 @@
     "shapes" : {
       "Circle" : "mac.missionControl",
       "Swipe Up" : "tab.new",
-      "Tick" : {
-        "open" : "com.apple.Notes"
-      },
+      "Tick" : "mac.raycast",
       "Z" : "edit.undo"
     }
   },

@@ -15,7 +15,7 @@ import Testing
 
     let config = Config.initial
     let everything = config.resolved(for: nil)
-    let safari = config.resolved(for: "com.apple.Safari")
+    let chrome = config.resolved(for: "com.google.Chrome")
     let circle = (0...48).map { step in
         let angle = Double(step) / 48 * 2 * .pi
         return CGPoint(x: 62 + 17 * sin(angle), y: 38 + 17 * cos(angle))
@@ -33,7 +33,7 @@ import Testing
     drawn += circle.map { (.strokeMoved($0), nil) }
     let matched = state(everything, drawn + [(.shapeMatched("Circle", .named(.missionControl)), nil)])
     let unknown = state(everything, drawn + [(.shapeUnknown, nil)])
-    let scroll = state(safari, [(.sliderBegan(.left, .named(.scroll)), nil)])
+    let scroll = state(chrome, [(.sliderBegan(.left, .named(.scroll)), nil)])
     let pad = state(everything, [(.sliderBegan(.right, .named(.volume)), 0.77)])
 
     let views: [(String, AnyView)] = [
@@ -52,7 +52,7 @@ import Testing
         ("pad-mode-slider", AnyView(IndicatorView(style: .pad, state: pad).padding(30).background(.gray))),
         ("pad-mode-shape", AnyView(IndicatorView(style: .pad, state: matched).padding(30).background(.gray))),
         ("pad-everything", AnyView(PadView(layout: everything).frame(width: 964))),
-        ("pad-safari", AnyView(PadView(layout: safari, highlighted: .button(3)).frame(width: 964))),
+        ("pad-chrome", AnyView(PadView(layout: chrome, highlighted: .button(3)).frame(width: 964))),
     ]
     for (name, view) in views {
         let renderer = ImageRenderer(content: view.environment(\.colorScheme, .dark))
@@ -72,7 +72,7 @@ import Testing
     #expect(level == 0.5)
 
     // An action can bring another app to the front, and its pill keeps the button that ran.
-    _ = state.apply(.opened(Config.initial.resolved(for: "com.apple.Safari")), level: nil)
+    _ = state.apply(.opened(Config.initial.resolved(for: "com.google.Chrome")), level: nil)
     _ = state.apply(.buttonFired(5, .named(.lastApp)), level: nil)
     let button = state.layout.buttons[5]
     _ = state.apply(.layoutChanged(ResolvedLayout()), level: nil)
