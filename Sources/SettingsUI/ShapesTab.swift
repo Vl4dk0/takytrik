@@ -11,20 +11,12 @@ struct ShapesTab: View {
     var body: some View {
         VStack(alignment: .leading) {
             List(model.config.resolved(for: nil).shapes, id: \.name) { shape in
-                HStack(spacing: 16) {
-                    ShapePreview(samples: Array(shape.samples.prefix(1)))
-                        .frame(width: 72, height: 52)
-                    Text(shape.name)
-                        .bold()
-                        .frame(width: 140, alignment: .leading)
-                    Text("In Everything").foregroundStyle(.secondary)
-                    ShapeActionField(model: model, shape: shape.name, app: nil)
-                    Spacer()
-                    Button("Teach Again") { lesson = Lesson(replacing: shape.name) }
-                    Button("Delete", systemImage: "trash", role: .destructive) { removal = shape.name }
-                        .labelStyle(.iconOnly)
-                }
-                .padding(.vertical, 4)
+                ShapeRow(
+                    model: model,
+                    shape: shape,
+                    teachAgain: { lesson = Lesson(replacing: shape.name) },
+                    delete: { removal = shape.name }
+                )
             }
             Button("New Shape", systemImage: "plus") { lesson = Lesson(replacing: nil) }
         }

@@ -47,6 +47,17 @@ extension Config {
         updateLayout(for: app) { $0[shape: name] = slot }
     }
 
+    /// Moves the samples and every action to the new name. A name that a shape has is not taken over.
+    mutating func renameShape(_ name: String, to newName: String) {
+        guard let shape = shapes[name], shapes[newName] == nil else { return }
+        shapes[newName] = shape
+        shapes[name] = nil
+        everything.renameShape(name, to: newName)
+        for index in apps.indices {
+            apps[index].layout.renameShape(name, to: newName)
+        }
+    }
+
     /// A layout must not name a shape that does not exist.
     mutating func removeShape(_ name: String) {
         shapes[name] = nil
@@ -54,6 +65,13 @@ extension Config {
         for index in apps.indices {
             apps[index].layout[shape: name] = .inherit
         }
+    }
+}
+
+extension Layout {
+    fileprivate mutating func renameShape(_ name: String, to newName: String) {
+        self[shape: newName] = self[shape: name]
+        self[shape: name] = .inherit
     }
 }
 

@@ -109,6 +109,25 @@ extension SettingsModel {
     }
 }
 
+@Test func aRenamedShapeKeepsItsSamplesAndActionsUntilUndo() throws {
+    try withModel { model in
+        model.edit { $0.setShapeAction(.named(.copy), named: "Circle", for: own) }
+        model.edit { $0.setShapeAction(nil, named: "Circle", for: inheriting) }
+        let start = model.config
+
+        model.edit { $0.renameShape("Circle", to: "Ring") }
+        let saved = try model.savedConfig()
+        #expect(saved.shapes["Circle"] == nil)
+        #expect(saved.shapes["Ring"] == start.shapes["Circle"])
+        #expect(saved.everything[shape: "Ring"] == .set(.named(.mute)))
+        #expect(saved.layout(for: own)[shape: "Ring"] == .set(.named(.copy)))
+        #expect(saved.layout(for: inheriting)[shape: "Ring"] == .off)
+
+        model.undo()
+        #expect(model.config == start)
+    }
+}
+
 @Test func undoKeepsAChangeByHand() throws {
     try withModel { model in
         model.app = own
