@@ -11,4 +11,7 @@ public protocol GestureEngine: Sendable {
     ///
     /// A button release follows the rule of its own press, so the caller remembers that one.
     func pointerRule(at time: TimeInterval) -> PointerRule
+
+    /// Whether a press at this time can be the tap-to-click of a finger that the pad had, also after the hold.
+    func expectsLateClick(at time: TimeInterval) -> Bool
 }

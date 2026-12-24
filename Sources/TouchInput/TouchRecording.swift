@@ -10,7 +10,12 @@ public final class TouchRecording: Sendable {
     /// Starts recording. `permissionMissing` stands for Input Monitoring here.
     public init(key: Set<HoldKey>) throws(TouchMonitor.StartError) {
         log = EventLog()
-        monitor = TouchMonitor(engine: RecordingEngine(log: log), key: key, pointerOptions: .listenOnly)
+        monitor = TouchMonitor(
+            engine: RecordingEngine(log: log),
+            key: key,
+            keys: PhysicalKeys { _, _ in },
+            pointerOptions: .listenOnly
+        )
         try monitor.start()
     }
 
@@ -34,4 +39,5 @@ private struct RecordingEngine: GestureEngine {
     }
 
     func pointerRule(at time: TimeInterval) -> PointerRule { .pass }
+    func expectsLateClick(at time: TimeInterval) -> Bool { false }
 }

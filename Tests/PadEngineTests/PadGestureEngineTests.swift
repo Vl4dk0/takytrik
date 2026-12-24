@@ -126,6 +126,9 @@ private func rule(_ input: TraceBuilder, after delay: Double = 0) -> PointerRule
     #expect(rule(tap, after: 0.2) == .pass)
     #expect(rule(tap.wait(0.2).press()) == .block)
     #expect(rule(tap.wait(0.2).press().press()) == .pass)
+    #expect(rule(tap.release().wait(0.2).press()) == .block, "tap to click can come after the key is up")
+    #expect(rule(tap.release().wait(0.6).press()) == .pass)
+    #expect(rule(tap.release().touch(60, 30).press()) == .pass, "a finger that landed since clicks by itself")
 }
 
 @Test func aStillPressInTheMiddleIsAClickWithoutTheKey() {

@@ -13,14 +13,26 @@ public actor SystemActionRunner: ActionRunner {
     private var level: (control: LevelControl, target: Float)?
     private var scrollRemainder = 0.0
     private var switcher = AppSwitcher()
+    private let keys: PhysicalKeys
 
-    public init() {}
+    /// `keys` must follow the keyboard, or a held key stays up after an action.
+    public init(keys: PhysicalKeys) {
+        self.keys = keys
+    }
+
+    /// Posts the release of modifier keys.
+    public static func lift(_ keys: Set<HoldKey>, stillDown: Set<HoldKey>) {
+        liftQueue.async { EventPoster.post(KeyPlan.lift(keys, stillDown: stillDown)) }
+    }
+
+    /// Posting asks macOS for the permission, which can block.
+    private static let liftQueue = DispatchQueue(label: "dev.vladko.trackpad.lift", qos: .userInteractive)
 
     public func run(_ action: Action) async {
         switch action {
         case .named(let action): await run(action)
         case .keys(let stroke): await type(stroke)
-        case .text(let text): EventPoster.post(KeyPlan.text(text, holding: EventPoster.heldModifiers()))
+        case .text(let text): post { KeyPlan.text(text, holding: $0) }
         case .shortcut(let name): start("/usr/bin/shortcuts", ["run", name])
         case .open(let target): open(target)
         }
@@ -64,7 +76,7 @@ public actor SystemActionRunner: ActionRunner {
     public func endSlide(_ slider: Slider) async {
         level = nil
         if case .named(.switchApps) = slider {
-            EventPoster.post(switcher.commit(holding: EventPoster.heldModifiers()))
+            post { switcher.commit(holding: $0) }
         }
     }
 
@@ -84,11 +96,12 @@ public actor SystemActionRunner: ActionRunner {
         case .showDesktop: PrivateAPI.tellDock("com.apple.showdesktop.awake")
         // The link opens Spotlight whether or not it has a keyboard shortcut.
         case .spotlight: open(.link(URL(string: "spotlight://")!))
-        case .minimize: FrontWindow.current()?.minimize()
-        case .fullScreen: FrontWindow.current()?.toggleFullScreen()
+        // An app that hangs must not hold up the events after this one.
+        case .minimize: Task { @concurrent in FrontWindow.current()?.minimize() }
+        case .fullScreen: Task { @concurrent in FrontWindow.current()?.toggleFullScreen() }
         case .lastApp:
-            let held = EventPoster.heldModifiers()
-            EventPoster.post(switcher.step(forward: true, holding: held) + switcher.commit(holding: held))
+            post { switcher.step(forward: true, holding: $0) }
+            post { switcher.commit(holding: $0) }
         case .copy, .paste, .cut, .undo, .redo, .selectAll, .newTab, .closeTab, .nextTab, .reopenTab, .back,
             .forward, .reload:
             if let stroke = Shortcuts.stroke(for: action, in: await KeyboardLayout.active()) {
@@ -105,7 +118,7 @@ public actor SystemActionRunner: ActionRunner {
         case .named(.zoom):
             await type(Shortcuts.zoom(in: forward, layouts: await KeyboardLayout.active()))
         case .named(.switchApps):
-            EventPoster.post(switcher.step(forward: forward, holding: EventPoster.heldModifiers()))
+            post { switcher.step(forward: forward, holding: $0) }
         case .named(.switchTabs):
             await type(KeyStroke(forward ? [.ctrl] : [.ctrl, .shift], .special(.tab)))
         case .named(.switchDesktops):
@@ -118,11 +131,22 @@ public actor SystemActionRunner: ActionRunner {
         }
     }
 
+    /// Posts a plan for the modifiers that are down, and presses those it lifted again if a hand still holds them.
+    private func post(_ plan: ([ModifierKey]) -> KeyPlan) {
+        let held = EventPoster.heldModifiers().filter { $0 != switcher.ownKey }
+        let heldKeys = Set(held.map(\.key))
+        keys.beginUse(of: heldKeys)
+        let plan = plan(held)
+        EventPoster.post(plan.events)
+        EventPoster.post(plan.restoring(down: keys.areDown(heldKeys), of: held))
+        keys.endUse(of: heldKeys)
+    }
+
     private func type(_ stroke: KeyStroke) async {
         guard let chord = Shortcuts.chord(for: stroke, in: await KeyboardLayout.active()) else {
             return log.error("the keyboard layout cannot type \(stroke.string, privacy: .public)")
         }
-        EventPoster.post(KeyPlan.chord(chord, holding: EventPoster.heldModifiers()))
+        post { KeyPlan.chord(chord, holding: $0) }
     }
 
     private func typeSystemShortcut(_ id: Int32, for name: String) {
@@ -130,7 +154,7 @@ public actor SystemActionRunner: ActionRunner {
             return log.error(
                 "\(name, privacy: .public) needs a keyboard shortcut: turn it on in System Settings, Keyboard")
         }
-        EventPoster.post(KeyPlan.chord(chord, holding: EventPoster.heldModifiers()))
+        post { KeyPlan.chord(chord, holding: $0) }
     }
 
     /// Finger up moves the page as a two-finger scroll does, following the user's scroll direction.

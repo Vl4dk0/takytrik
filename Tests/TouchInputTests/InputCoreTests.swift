@@ -15,6 +15,7 @@ private struct FixedEngine: GestureEngine {
 
     let rule: PointerRule
     let log: Log
+    var lateClickEnd = -Double.infinity
     var layout = ResolvedLayout()
 
     mutating func process(_ event: InputEvent) -> [PadEvent] {
@@ -23,6 +24,7 @@ private struct FixedEngine: GestureEngine {
     }
 
     func pointerRule(at time: TimeInterval) -> PointerRule { rule }
+    func expectsLateClick(at time: TimeInterval) -> Bool { time <= lateClickEnd }
 }
 
 @Suite struct InputCoreTests {
@@ -116,6 +118,20 @@ private struct FixedEngine: GestureEngine {
         #expect(core.pointer(.moved, at: 2.5) == .pass)
         #expect(core.pointer(.up(button: 0), at: 2.5) == .drop)
         #expect(!core.needsPointerTap(at: 2.5))
+    }
+
+    @Test func aLateClickIsBlockedAfterTheHold() {
+        var core = InputCore(engine: FixedEngine(rule: .block, log: log, lateClickEnd: 1.4), key: [.rightCommand]) {
+            _ in
+        }
+        press(&core)
+        release(&core, at: 1)
+        #expect(core.needsPointerTap(at: 1.2))
+        #expect(core.pointer(.moved, at: 1.2) == .pass)
+        #expect(core.pointer(.down(button: 0), at: 1.3) == .drop)
+        #expect(core.pointer(.up(button: 0), at: 1.5) == .drop)
+        #expect(!core.needsPointerTap(at: 1.5))
+        #expect(core.pointer(.down(button: 0), at: 1.6) == .pass)
     }
 
     @Test func aMiddleClickLosesOnlyTheHeldKey() {

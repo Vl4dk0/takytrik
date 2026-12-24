@@ -123,7 +123,8 @@ struct InputCore {
     // MARK: Pointer
 
     func needsPointerTap(at time: TimeInterval) -> Bool {
-        hold.phase == .holding || (presses.values.contains(.block) && time < holdEnd + Self.releaseWait)
+        hold.phase == .holding || engine.expectsLateClick(at: time)
+            || (presses.values.contains(.block) && time < holdEnd + Self.releaseWait)
     }
 
     mutating func pointer(_ event: PointerEvent, at time: TimeInterval) -> Verdict {
@@ -139,8 +140,9 @@ struct InputCore {
         case .moved:
             return openRule(at: time)
         case .down(let button):
-            if hold.phase == .holding { send(.pressed, at: time) }
-            let rule = openRule(at: time)
+            let isOfPad = hold.phase == .holding || engine.expectsLateClick(at: time)
+            if isOfPad { send(.pressed, at: time) }
+            let rule = isOfPad ? engine.pointerRule(at: time) : .pass
             presses[button] = rule
             return rule
         case .dragged(let button):

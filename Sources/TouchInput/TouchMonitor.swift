@@ -11,6 +11,7 @@ public final class TouchMonitor: Sendable {
     private let continuation: AsyncStream<PadEvent>.Continuation
 
     private let core: SharedCore
+    private let keys: PhysicalKeys
     private let pointerOptions: CGEventTapOptions
     private let running = Mutex<Running?>(nil)
 
@@ -22,21 +23,22 @@ public final class TouchMonitor: Sendable {
         let activity: any NSObjectProtocol
     }
 
-    public convenience init(engine: any GestureEngine, key: Set<HoldKey>) {
-        self.init(engine: engine, key: key, pointerOptions: .defaultTap)
+    /// Reports the modifier keys to `keys`.
+    public convenience init(engine: any GestureEngine, key: Set<HoldKey>, keys: PhysicalKeys) {
+        self.init(engine: engine, key: key, keys: keys, pointerOptions: .defaultTap)
     }
 
-    init(engine: any GestureEngine, key: Set<HoldKey>, pointerOptions: CGEventTapOptions) {
+    init(engine: any GestureEngine, key: Set<HoldKey>, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
         let (events, continuation) = AsyncStream.makeStream(of: PadEvent.self)
         self.events = events
         self.continuation = continuation
+        self.keys = keys
         self.pointerOptions = pointerOptions
         core = SharedCore(InputCore(engine: engine, key: key) { continuation.yield($0) })
     }
 
     deinit {
         stop()
-        continuation.finish()
     }
 
     public enum StartError: Error {
@@ -49,7 +51,7 @@ public final class TouchMonitor: Sendable {
         try running.withLock { running throws(StartError) in
             guard running == nil else { return }
             guard let framework = MultitouchFramework() else { throw .trackpadUnavailable }
-            let taps = EventTaps(core: core, pointerOptions: pointerOptions)
+            let taps = EventTaps(core: core, keys: keys, pointerOptions: pointerOptions)
             guard taps.start() else { throw .permissionMissing }
             let trackpads = Trackpads(
                 framework: framework,
@@ -69,8 +71,9 @@ public final class TouchMonitor: Sendable {
         }
     }
 
-    /// Ends a hold in progress, so `events` gets its last events before this returns.
+    /// Stops for good. A hold in progress ends first, so `events` gets its last events and then finishes.
     public func stop() {
+        defer { continuation.finish() }
         guard let old = running.withLock({ $0.take() }) else { return }
         old.trackpads.stop()
         old.taps.stop()
@@ -91,9 +94,15 @@ public final class TouchMonitor: Sendable {
             NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: nil) { _ in action() }
         }
         return [
-            observe(NSWorkspace.willSleepNotification) { trackpads.willSleep() },
+            observe(NSWorkspace.willSleepNotification) { [keys] in
+                trackpads.willSleep()
+                keys.forget()
+            },
             observe(NSWorkspace.didWakeNotification) { trackpads.didWake() },
-            observe(NSWorkspace.sessionDidResignActiveNotification) { [core] in core.run { $0.interrupt(at: $1) } },
+            observe(NSWorkspace.sessionDidResignActiveNotification) { [core, keys] in
+                core.run { $0.interrupt(at: $1) }
+                keys.forget()
+            },
         ]
     }
 }

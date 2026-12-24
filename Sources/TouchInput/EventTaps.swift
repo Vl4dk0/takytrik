@@ -38,6 +38,7 @@ final class EventTaps: Sendable {
     }
 
     private let core: SharedCore
+    private let keys: PhysicalKeys
     private let pointerOptions: CGEventTapOptions
     private let current = Current()
     private let inputLoop = Mutex<InputLoop?>(nil)
@@ -53,8 +54,9 @@ final class EventTaps: Sendable {
     private nonisolated(unsafe) var pauseEnd = 0.0
 
     /// `pointerOptions` is `.listenOnly` for a recording, which must not change what the pointer does.
-    init(core: SharedCore, pointerOptions: CGEventTapOptions) {
+    init(core: SharedCore, keys: PhysicalKeys, pointerOptions: CGEventTapOptions) {
         self.core = core
+        self.keys = keys
         self.pointerOptions = pointerOptions
         watchdog = Watchdog(
             disable: { [current] in current.disablePointer() },
@@ -162,6 +164,7 @@ final class EventTaps: Sendable {
             } else if let key = HoldKey(keyCode: CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))) {
                 let flags = event.flags
                 let isSecureInput = IsSecureEventInputEnabled()
+                keys.changed(key, isDown: key.isDown(in: flags))
                 core.run { $0.modifierChanged(key, flags: flags, isSecureInput: isSecureInput, at: $1) }
             }
             updatePointerTap()
@@ -226,9 +229,10 @@ final class EventTaps: Sendable {
 
     private func checkHold() {
         watchdog.beat()
-        if let keys = core.run({ core, _ in core.heldKeys }) {
-            let areKeysDown = keys.allSatisfy { CGEventSource.keyState(.hidSystemState, key: $0.keyCode) }
+        if let held = core.run({ core, _ in core.heldKeys }) {
+            let areKeysDown = held.allSatisfy { CGEventSource.keyState(.hidSystemState, key: $0.keyCode) }
             let isSecureInput = IsSecureEventInputEnabled()
+            if isSecureInput { keys.forget() }
             core.run { $0.check(areKeysDown: areKeysDown, isSecureInput: isSecureInput, at: $1) }
         }
         updatePointerTap()
@@ -272,6 +276,7 @@ final class EventTaps: Sendable {
     private func removeTaps() {
         taps?.remove()
         taps = nil
+        keys.forget()
         current.taps.withLock { $0 = nil }
         watchdog.rest()
         isPointerOn = false

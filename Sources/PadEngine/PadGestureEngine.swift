@@ -41,6 +41,10 @@ public struct PadGestureEngine: GestureEngine {
         }
     }
 
+    public func expectsLateClick(at time: TimeInterval) -> Bool {
+        lateClick.map { time <= $0.end } ?? false
+    }
+
     private mutating func beginHold(at time: TimeInterval) -> [PadEvent] {
         guard hold == nil else { return [] }
         let isBusy = fingers.values.contains { $0.counts(at: time) }
@@ -73,11 +77,11 @@ public struct PadGestureEngine: GestureEngine {
             if case .touching = claim.gesture { claim.gesture = .click }
             rule = claim.pointerRule
             hold?.phase = .claimed(claim)
-        case .idle, nil:
+        case .idle, .typed, nil:
             // Tap to click sends its click after the finger lifted.
             if let lateClick, time <= lateClick.end { rule = lateClick.rule }
             lateClick = nil
-        case .system, .typed:
+        case .system:
             break
         }
         press = (time, rule)
@@ -96,10 +100,12 @@ public struct PadGestureEngine: GestureEngine {
             if contact.size > Limit.palmSize, hold?.isActing(contact.id) != true { finger.isPalm = true }
             fingers[contact.id] = finger
         }
+        let landed = Set(fingers.keys).subtracting(before.keys)
+        // A press under a finger that landed since is a click of its own.
+        if !landed.isEmpty { lateClick = nil }
         guard var hold else { return [] }
         defer { self.hold = hold }
 
-        let landed = Set(fingers.keys).subtracting(before.keys)
         var events: [PadEvent] = []
 
         if case .claimed(let claim) = hold.phase {

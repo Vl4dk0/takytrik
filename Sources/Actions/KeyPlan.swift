@@ -3,25 +3,27 @@ import PadModel
 
 /// A modifier key on one side of the keyboard.
 struct ModifierKey: Equatable, Sendable {
+    let key: HoldKey
     let code: CGKeyCode
     let modifier: KeyStroke.Modifier
     /// The general flag of the modifier and the bit that names the side.
     let flags: CGEventFlags
 
-    private init(_ code: CGKeyCode, _ modifier: KeyStroke.Modifier, side: UInt64) {
+    private init(_ key: HoldKey, _ code: CGKeyCode, _ modifier: KeyStroke.Modifier, side: UInt64) {
+        self.key = key
         self.code = code
         self.modifier = modifier
         flags = modifier.flag.union(CGEventFlags(rawValue: side))
     }
 
-    static let leftControl = ModifierKey(59, .ctrl, side: 0x0001)
-    static let rightControl = ModifierKey(62, .ctrl, side: 0x2000)
-    static let leftOption = ModifierKey(58, .opt, side: 0x0020)
-    static let rightOption = ModifierKey(61, .opt, side: 0x0040)
-    static let leftShift = ModifierKey(56, .shift, side: 0x0002)
-    static let rightShift = ModifierKey(60, .shift, side: 0x0004)
-    static let leftCommand = ModifierKey(55, .cmd, side: 0x0008)
-    static let rightCommand = ModifierKey(54, .cmd, side: 0x0010)
+    static let leftControl = ModifierKey(.leftControl, 59, .ctrl, side: 0x0001)
+    static let rightControl = ModifierKey(.rightControl, 62, .ctrl, side: 0x2000)
+    static let leftOption = ModifierKey(.leftOption, 58, .opt, side: 0x0020)
+    static let rightOption = ModifierKey(.rightOption, 61, .opt, side: 0x0040)
+    static let leftShift = ModifierKey(.leftShift, 56, .shift, side: 0x0002)
+    static let rightShift = ModifierKey(.rightShift, 60, .shift, side: 0x0004)
+    static let leftCommand = ModifierKey(.leftCommand, 55, .cmd, side: 0x0008)
+    static let rightCommand = ModifierKey(.rightCommand, 54, .cmd, side: 0x0010)
 
     /// Without fn: pressing or lifting it alone starts the system's Globe key action.
     static let all = [
@@ -65,16 +67,29 @@ enum KeyEvent: Equatable, Sendable {
     case text(String, down: Bool)
 }
 
-/// Decides which events type something while the user holds modifiers of their own.
-enum KeyPlan {
-    static func chord(_ chord: Chord, holding held: [ModifierKey]) -> [KeyEvent] {
+/// The events that type something while the user holds modifiers of their own.
+struct KeyPlan: Equatable, Sendable {
+    var events: [KeyEvent] = []
+    /// Keys of the user that the events lift. They go down again afterwards, if a hand still holds them.
+    var lifted: [ModifierKey] = []
+
+    /// The events that press the lifted keys again. `down` are the user's keys that a hand holds at this moment.
+    func restoring(down: Set<HoldKey>, of held: [ModifierKey]) -> [KeyEvent] {
+        var pressed = held.filter { down.contains($0.key) && !lifted.contains($0) }
+        return lifted.reversed().filter { down.contains($0.key) }.map { key in
+            pressed.append(key)
+            return .modifier(key.code, flags: Self.flags(of: pressed))
+        }
+    }
+
+    static func chord(_ chord: Chord, holding held: [ModifierKey]) -> KeyPlan {
         around(chord.modifiers, holding: held) { flags in
             tap(chord.code, flags: flags.union(chord.keyFlags))
         }
     }
 
     /// Return and Tab are real keys, so that fields react to them. The rest goes as Unicode strings.
-    static func text(_ text: String, holding held: [ModifierKey]) -> [KeyEvent] {
+    static func text(_ text: String, holding held: [ModifierKey]) -> KeyPlan {
         around([], holding: held) { _ in
             var events: [KeyEvent] = []
             var run = ""
@@ -98,6 +113,12 @@ enum KeyPlan {
         }
     }
 
+    /// Releases keys while others stay down.
+    static func lift(_ keys: Set<HoldKey>, stillDown: Set<HoldKey>) -> [KeyEvent] {
+        let flags = flags(of: ModifierKey.all.filter { stillDown.contains($0.key) })
+        return ModifierKey.all.filter { keys.contains($0.key) }.map { .modifier($0.code, flags: flags) }
+    }
+
     static func tap(_ code: CGKeyCode, flags: CGEventFlags) -> [KeyEvent] {
         [.key(code, down: true, flags: flags), .key(code, down: false, flags: flags)]
     }
@@ -106,12 +127,12 @@ enum KeyPlan {
         keys.reduce(into: []) { $0.formUnion($1.flags) }
     }
 
-    /// Lifts the held modifiers that are not wanted, presses the missing ones, and puts everything back after `body`.
+    /// Lifts the held modifiers that are not wanted, and presses the missing ones for the time of `body`.
     private static func around(
         _ wanted: Set<KeyStroke.Modifier>,
         holding held: [ModifierKey],
         body: (CGEventFlags) -> [KeyEvent]
-    ) -> [KeyEvent] {
+    ) -> KeyPlan {
         var down = held
         var events: [KeyEvent] = []
         func press(_ key: ModifierKey) {
@@ -134,8 +155,7 @@ enum KeyPlan {
         events += body(bodyFlags)
 
         pressed.reversed().forEach(lift)
-        lifted.reversed().forEach(press)
-        return events
+        return KeyPlan(events: events, lifted: lifted)
     }
 }
 
@@ -144,7 +164,10 @@ struct AppSwitcher {
     private var isOpen = false
     private var pressedCommand = false
 
-    mutating func step(forward: Bool, holding held: [ModifierKey]) -> [KeyEvent] {
+    /// The key that the switcher itself holds down.
+    var ownKey: ModifierKey? { pressedCommand ? .leftCommand : nil }
+
+    mutating func step(forward: Bool, holding held: [ModifierKey]) -> KeyPlan {
         var events: [KeyEvent] = []
         var command = held.first { $0.modifier == .cmd }
         if command == nil {
@@ -164,12 +187,12 @@ struct AppSwitcher {
             events += KeyPlan.tap(48, flags: flags.union(shift.flags))
             events.append(.modifier(shift.code, flags: flags))
         }
-        return events
+        return KeyPlan(events: events)
     }
 
-    /// Lifts Command, which picks the app, then presses the user's own Command keys again.
-    mutating func commit(holding held: [ModifierKey]) -> [KeyEvent] {
-        guard isOpen else { return [] }
+    /// Lifts Command, which picks the app.
+    mutating func commit(holding held: [ModifierKey]) -> KeyPlan {
+        guard isOpen else { return KeyPlan() }
         let commands = held.filter { $0.modifier == .cmd }
         var down = held
         if pressedCommand { down.append(.leftCommand) }
@@ -178,11 +201,7 @@ struct AppSwitcher {
             down.removeAll { $0 == key }
             events.append(.modifier(key.code, flags: KeyPlan.flags(of: down)))
         }
-        for key in commands {
-            down.append(key)
-            events.append(.modifier(key.code, flags: KeyPlan.flags(of: down)))
-        }
         self = AppSwitcher()
-        return events
+        return KeyPlan(events: events, lifted: commands)
     }
 }
