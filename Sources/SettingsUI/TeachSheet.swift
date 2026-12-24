@@ -4,7 +4,7 @@ import SwiftUI
 struct TeachSheet: View {
     let model: SettingsModel
     let teacher: ShapeTeacher
-    let replacing: String?
+    let lesson: Lesson
 
     @Environment(\.dismiss) private var dismiss
     /// Of the sheet, which is a window of its own and takes the keyboard from the settings window.
@@ -13,21 +13,16 @@ struct TeachSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let replacing {
-                Text("Teach \(replacing) Again").font(.headline)
-            } else {
-                Text("New Shape").font(.headline)
+            Text(title).font(.headline)
+            if lesson.shape == nil {
                 TextField("Name", text: $name)
                 if isTaken {
                     Text("A shape with this name exists.").foregroundStyle(.red)
                 }
             }
-            Text(
-                "Hold \(model.config.key.label) and draw the shape \(Shape.sampleCount) times "
-                    + "with one finger. Later, start it in the middle of the trackpad."
-            )
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(instructions)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             TeachCanvas(samples: teacher.samples, stroke: teacher.stroke, pad: teacher.pad)
                 .aspectRatio(teacher.pad.width / teacher.pad.height, contentMode: .fit)
                 .overlay {
@@ -39,15 +34,10 @@ struct TeachSheet: View {
                     }
                 }
             HStack {
-                ForEach(0..<Shape.sampleCount, id: \.self) { index in
-                    Image(systemName: index < teacher.samples.count ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(index < teacher.samples.count ? .green : .secondary)
-                        .accessibilityHidden(true)
-                }
-                Text("\(teacher.samples.count) of \(Shape.sampleCount)")
+                progress
                 Spacer()
                 Button("Redo Last", action: teacher.removeLast)
-                    .disabled(teacher.samples.isEmpty)
+                    .disabled(!teacher.canRemoveLast)
             }
             if let refusal = teacher.refusal {
                 Label(explanation(of: refusal), systemImage: "arrow.counterclockwise")
@@ -67,17 +57,63 @@ struct TeachSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Save", action: save)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(finalName.isEmpty || isTaken || teacher.samples.count < Shape.sampleCount)
+                    .disabled(finalName.isEmpty || isTaken || teacher.samples.count < Shape.minSampleCount)
             }
         }
         .padding()
         .frame(width: 440)
-        .onAppear { teacher.start(replacing: replacing, among: model.config.shapes) }
+        .onAppear {
+            var kept: [Stroke] = []
+            if case .addExamples(let name) = lesson { kept = model.config.shapes[name]?.samples ?? [] }
+            teacher.start(replacing: lesson.shape, among: model.config.shapes, keeping: kept)
+        }
         .onChange(of: windowState, initial: true) { teacher.isTeaching = windowState == .key }
         .onDisappear { teacher.isTeaching = false }
     }
 
-    private var finalName: String { replacing ?? name.trimmingCharacters(in: .whitespaces) }
+    private var finalName: String { lesson.shape ?? name.trimmingCharacters(in: .whitespaces) }
+
+    private var title: String {
+        switch lesson {
+        case .newShape: "New Shape"
+        case .startOver(let name): "Teach \(name) From the Start"
+        case .addExamples(let name): "Add Examples to \(name)"
+        }
+    }
+
+    private var instructions: String {
+        let key = model.config.key.label
+        let minimum = Shape.minSampleCount
+        return switch lesson {
+        case .newShape:
+            "Hold \(key) and draw the shape at least \(minimum) times with one finger. "
+                + "Later, start it in the middle of the trackpad."
+        case .startOver:
+            "Hold \(key) and draw the shape at least \(minimum) times with one finger. "
+                + "Save replaces all the examples it has."
+        case .addExamples:
+            "Hold \(key) and draw the shape with one finger. The examples it has stay."
+        }
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        let count = teacher.samples.count
+        if count < Shape.minSampleCount {
+            ForEach(0..<Shape.minSampleCount, id: \.self) { index in
+                Image(systemName: index < count ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(index < count ? .green : .secondary)
+                    .accessibilityHidden(true)
+            }
+            Text("\(count) of \(Shape.minSampleCount)")
+        } else {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text("\(count) examples. Ready to save, or draw more to make it more reliable.")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 
     /// Why the pad takes no drawing at this moment.
     private var pause: String? {
@@ -102,7 +138,7 @@ struct TeachSheet: View {
         }
     }
 
-    private var isTaken: Bool { replacing == nil && model.config.shapes[finalName] != nil }
+    private var isTaken: Bool { lesson.shape == nil && model.config.shapes[finalName] != nil }
 
     private func save() {
         model.edit { $0.shapes[finalName] = Shape(samples: teacher.samples) }

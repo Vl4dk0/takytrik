@@ -136,7 +136,7 @@ func mistakesNameTheirPlace(parts: String, message: String) {
     #expect(
         error?.problems.map(\.description) == [
             "key: needs at least one key",
-            #"shapes["Dot"].samples: needs exactly 3 samples, found 1"#,
+            #"shapes["Dot"].samples: needs at least 3 samples, found 1"#,
             "everything.buttons[0].width: must be more than 0",
             #"everything.shapes["Ring"]: no shape has this name"#,
             #"apps["a.b"].buttons[0].width: only a row of up to 3 buttons can have widths"#,

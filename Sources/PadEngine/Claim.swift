@@ -110,7 +110,7 @@ struct Claim {
     }
 
     /// The events of a lift.
-    func finish(age: TimeInterval, layout: ResolvedLayout) -> [PadEvent] {
+    func finish(age: TimeInterval, layout: ResolvedLayout, recognizer: ShapeRecognizer) -> [PadEvent] {
         switch gesture {
         case .button(let index):
             guard isPressed || age <= Limit.tapTime else { return [.cancelled] }
@@ -118,11 +118,8 @@ struct Claim {
         case .drawing(let path):
             let stroke = Stroke(points: path)
             guard stroke.length >= Limit.strokeLength else { return [.cancelled] }
-            let shapes = Dictionary(uniqueKeysWithValues: layout.shapes.map { ($0.name, $0) })
-            guard let name = ShapeRecognizer(shapes: shapes.mapValues(\.samples)).match(stroke) else {
-                return [.shapeUnknown]
-            }
-            return [.shapeMatched(name, shapes[name]?.action)]
+            guard let name = recognizer.match(stroke) else { return [.shapeUnknown] }
+            return [.shapeMatched(name, layout.shapes.first { $0.name == name }?.action)]
         case .slider, .sliding, .touching, .click, .spent:
             return cancellation
         }

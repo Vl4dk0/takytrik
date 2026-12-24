@@ -14,7 +14,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     teacher.handle(.shapeUnknown)
 }
 
-@Test func teacherTakesThreeDrawings() {
+@Test func teacherTakesEveryDrawingAndRemovesOnlyItsOwn() {
     let teacher = ShapeTeacher()
     let line = (0...20).map { CGPoint(x: 40 + Double($0) * 2, y: 30) }
     draw(line, on: teacher)
@@ -27,10 +27,18 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     teacher.handle(.strokeBegan(pad: CGSize(width: 124.8, height: 76.8)))
     teacher.handle(.strokeMoved(line[0]))
     teacher.handle(.cancelled)
-    for _ in 0...PadModel.Shape.sampleCount {
+    for _ in 0..<5 {
         draw(line, on: teacher)
     }
-    #expect(teacher.samples == Array(repeating: Stroke(points: line), count: PadModel.Shape.sampleCount))
+    let samples = Array(repeating: Stroke(points: line), count: 5)
+    #expect(teacher.samples == samples)
+
+    teacher.start(replacing: "Line", among: [:], keeping: samples)
+    draw(line, on: teacher)
+    for _ in 0..<2 {
+        teacher.removeLast()
+    }
+    #expect(teacher.samples == samples)
 }
 
 @Test func teacherUsesTheRealRecognizer() throws {

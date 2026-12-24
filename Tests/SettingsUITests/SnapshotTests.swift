@@ -71,7 +71,7 @@ private func snapshot(
     try window("general")
 
     try snapshot(
-        TeachSheet(model: model, teacher: teacher, replacing: nil),
+        TeachSheet(model: model, teacher: teacher, lesson: .newShape),
         "teach",
         size: CGSize(width: 440, height: 480)
     ) {

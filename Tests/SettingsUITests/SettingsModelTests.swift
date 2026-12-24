@@ -1,5 +1,6 @@
 import ConfigStore
 import Foundation
+import PadEngine
 import PadModel
 import Testing
 
@@ -125,6 +126,17 @@ extension SettingsModel {
 
         model.undo()
         #expect(model.config == start)
+    }
+}
+
+@Test func aShapeWithFiveSamplesIsSavedAndRecognised() throws {
+    try withModel { model in
+        let taught = try #require(model.config.shapes["Circle"]).samples
+        let samples = taught + taught.prefix(2)
+        model.edit { $0.shapes["Circle"] = Shape(samples: samples) }
+        let saved = try model.savedConfig()
+        #expect(saved.shapes["Circle"]?.samples.count == 5)
+        #expect(ShapeRecognizer(shapes: saved.shapes.mapValues(\.samples)).match(taught[0]) == "Circle")
     }
 }
 

@@ -7,6 +7,9 @@ import PadModel
 /// a finger that was down before the key, or a typed key gives the pad back to macOS. A palm does not count as a finger.
 public struct PadGestureEngine: GestureEngine {
     private var layout: ResolvedLayout
+    /// Built when the samples change, not for each drawing: that takes milliseconds with many samples.
+    private var samples: [String: [Stroke]]
+    private var recognizer: ShapeRecognizer
 
     /// Fingers on the pad, followed also while the key is up.
     private var fingers: [Int: Finger] = [:]
@@ -17,12 +20,19 @@ public struct PadGestureEngine: GestureEngine {
 
     public init(layout: ResolvedLayout) {
         self.layout = layout
+        samples = Self.samples(in: layout)
+        recognizer = ShapeRecognizer(shapes: samples)
     }
 
     public mutating func setLayout(_ next: ResolvedLayout) -> [PadEvent] {
         guard next != layout else { return [] }
         let old = layout
         layout = next
+        let taught = Self.samples(in: next)
+        if taught != samples {
+            samples = taught
+            recognizer = ShapeRecognizer(shapes: taught)
+        }
         switch hold?.phase {
         case nil, .typed:
             return []
@@ -33,6 +43,10 @@ public struct PadGestureEngine: GestureEngine {
         case .idle, .system:
             return [.layoutChanged(next)]
         }
+    }
+
+    private static func samples(in layout: ResolvedLayout) -> [String: [Stroke]] {
+        Dictionary(uniqueKeysWithValues: layout.shapes.map { ($0.name, $0.samples) })
     }
 
     public mutating func process(_ event: InputEvent) -> [PadEvent] {
@@ -147,7 +161,7 @@ public struct PadGestureEngine: GestureEngine {
 
     private mutating func lift(_ claim: Claim, _ finger: Finger, at time: TimeInterval) -> [PadEvent] {
         if !claim.isClick { lingerEnd = time + Limit.linger }
-        return claim.finish(age: time - finger.landedAt, layout: layout)
+        return claim.finish(age: time - finger.landedAt, layout: layout, recognizer: recognizer)
     }
 }
 

@@ -17,8 +17,13 @@ struct TeachCanvas: View {
                 return path
             }
             let style = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
-            for sample in samples {
-                context.stroke(path(sample.points), with: .color(.secondary.opacity(0.35)), style: style)
+            // One layer, so that many samples on top of each other stay as faint as one.
+            var faint = context
+            faint.opacity = 0.3
+            faint.drawLayer { layer in
+                for sample in samples {
+                    layer.stroke(path(sample.points), with: .color(.gray), style: style)
+                }
             }
             context.stroke(path(stroke), with: .color(.accentColor), style: style)
         }

@@ -14,11 +14,11 @@ extension Config {
             }
         }
 
-        for (name, shape) in shapes.sorted(by: { $0.key < $1.key }) where shape.samples.count != Shape.sampleCount {
+        for (name, shape) in shapes.sorted(by: { $0.key < $1.key }) where shape.samples.count < Shape.minSampleCount {
             problems.append(
                 ConfigProblem(
                     path: "shapes\(Self.quoted(name)).samples",
-                    message: "needs exactly \(Shape.sampleCount) samples, found \(shape.samples.count)"
+                    message: "needs at least \(Shape.minSampleCount) samples, found \(shape.samples.count)"
                 )
             )
         }

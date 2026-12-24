@@ -14,15 +14,16 @@ struct ShapesTab: View {
                 ShapeRow(
                     model: model,
                     shape: shape,
-                    teachAgain: { lesson = Lesson(replacing: shape.name) },
+                    addExamples: { lesson = .addExamples(shape.name) },
+                    startOver: { lesson = .startOver(shape.name) },
                     delete: { removal = shape.name }
                 )
             }
-            Button("New Shape", systemImage: "plus") { lesson = Lesson(replacing: nil) }
+            Button("New Shape", systemImage: "plus") { lesson = .newShape }
         }
         .padding()
         .sheet(item: $lesson) { lesson in
-            TeachSheet(model: model, teacher: teacher, replacing: lesson.replacing)
+            TeachSheet(model: model, teacher: teacher, lesson: lesson)
         }
         .confirmationDialog("Delete the shape \(removal ?? "")?", isPresented: $removal.isPresent, presenting: removal)
         {

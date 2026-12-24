@@ -50,7 +50,6 @@
           "samples": {
             "type": "array",
             "minItems": 3,
-            "maxItems": 3,
             "items": {
               "type": "string",
               "description": "Points x,y in millimetres from the near left corner of the pad.",

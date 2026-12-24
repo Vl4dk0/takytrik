@@ -27,7 +27,13 @@ public final class ShapeTeacher {
         case nothingDrawn, cutShort, tooSmall, different
     }
 
-    private(set) var samples: [Stroke] = []
+    private(set) var samples: [Stroke] = [] {
+        didSet { similarShape = samples.lazy.compactMap(known.lookalike).first }
+    }
+    /// A known shape that a sample is taken for.
+    private(set) var similarShape: String?
+    /// How many samples the shape had when the lesson began. They are not removed.
+    private var keptCount = 0
     /// The points of the drawing in progress.
     private(set) var stroke: [CGPoint] = []
     /// Size of the pad in millimetres, as of the last drawing.
@@ -39,19 +45,20 @@ public final class ShapeTeacher {
 
     public init() {}
 
-    /// A known shape that a sample is taken for.
-    var similarShape: String? { samples.lazy.compactMap(known.lookalike).first }
+    var canRemoveLast: Bool { samples.count > keptCount }
 
-    /// Begins a lesson without samples. Teaching waits for `isTeaching`.
-    func start(replacing name: String?, among shapes: [String: PadModel.Shape]) {
+    /// Begins a lesson that adds to `kept`. Teaching waits for `isTeaching`.
+    func start(replacing name: String?, among shapes: [String: PadModel.Shape], keeping kept: [Stroke] = []) {
         known = ShapeRecognizer(shapes: shapes.filter { $0.key != name }.mapValues(\.samples))
-        samples = []
+        keptCount = kept.count
+        samples = kept
         stroke = []
         refusal = nil
     }
 
     func removeLast() {
-        _ = samples.popLast()
+        guard canRemoveLast else { return }
+        samples.removeLast()
         refusal = nil
     }
 
@@ -82,7 +89,7 @@ public final class ShapeTeacher {
 
     private func take() {
         defer { stroke = [] }
-        guard stroke.count >= 2, samples.count < PadModel.Shape.sampleCount else { return }
+        guard stroke.count >= 2 else { return }
         let sample = Stroke(points: stroke)
         if ShapeRecognizer.agrees(sample, with: samples) {
             samples.append(sample)

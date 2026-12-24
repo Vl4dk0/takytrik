@@ -1,6 +1,7 @@
 /// A shape the user taught.
 public struct Shape: Sendable, Hashable, Codable {
-    public static let sampleCount = 3
+    /// A shape can have any number of samples from this one up.
+    public static let minSampleCount = 3
 
     public var samples: [Stroke]
 

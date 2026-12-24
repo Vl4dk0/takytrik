@@ -5,7 +5,8 @@ import SwiftUI
 struct ShapeRow: View {
     let model: SettingsModel
     let shape: ResolvedShape
-    let teachAgain: () -> Void
+    let addExamples: () -> Void
+    let startOver: () -> Void
     let delete: () -> Void
 
     /// The name in the text field. `nil` while the name is not edited.
@@ -20,7 +21,10 @@ struct ShapeRow: View {
             Text("In Everything").foregroundStyle(.secondary)
             ShapeActionField(model: model, shape: shape.name, app: nil)
             Spacer()
-            Button("Teach Again", action: teachAgain)
+            Button("Add Examples", action: addExamples)
+                .help("Keeps the examples of this shape and adds more")
+            Button("Start Over", action: startOver)
+                .help("Replaces all examples of this shape with new ones")
             Button("Delete", systemImage: "trash", role: .destructive, action: delete)
                 .labelStyle(.iconOnly)
         }
