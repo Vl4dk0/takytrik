@@ -3,10 +3,10 @@ import PadModel
 /// The edits of the Pad tab. Each one changes a single part of the chosen layout.
 extension SettingsModel {
     func addButton(_ action: Action) {
-        let app = app
         let index = config.resolved(for: app).buttons.count
-        edit("Add \(action.label)") { $0.updateRow(for: app) { $0.append(PadButton(action)) } }
-        selection = .button(index)
+        edit("Add \(action.label)", endingAt: padTab(selecting: .button(index))) {
+            $0.updateRow(for: app) { $0.append(PadButton(action)) }
+        }
     }
 
     func changeButton(
@@ -16,62 +16,69 @@ extension SettingsModel {
     }
 
     func moveButton(from source: Int, to target: Int) {
-        let app = app
-        edit("Move \(config.resolved(for: app).buttons[source].label)") {
+        let label = config.resolved(for: app).buttons[source].label
+        edit("Move \(label)", endingAt: padTab(selecting: .button(target))) {
             $0.updateRow(for: app) { $0.move(from: source, to: target) }
         }
-        selection = .button(target)
     }
 
     func removeButton(_ index: Int) {
-        let app = app
         let label = config.resolved(for: app).buttons[index].label
-        edit("Remove \(label)", notice: "Removed \(label).") { $0.updateRow(for: app) { $0.remove(at: index) } }
-        selection = nil
+        edit("Remove \(label)", endingAt: padTab(), notice: "Removed \(label).") {
+            $0.updateRow(for: app) { $0.remove(at: index) }
+        }
     }
 
     func setSlider(_ edge: PadModel.Edge, _ slider: PadModel.Slider, isTyping: Bool = false) {
-        let app = app
-        edit("Change \(edge.title)", isTyping: isTyping) { $0.updateLayout(for: app) { $0[edge] = .set(slider) } }
-        selection = .slider(edge)
+        edit("Change \(edge.title)", endingAt: padTab(selecting: .slider(edge)), isTyping: isTyping) {
+            $0.updateLayout(for: app) { $0[edge] = .set(slider) }
+        }
     }
 
     func removeSlider(_ edge: PadModel.Edge) {
-        let app = app
-        let title = edge.title
-        edit("Remove \(title)", notice: "Removed the \(title.lowercased()).") {
+        edit("Remove \(edge.title)", endingAt: padTab(), notice: "Removed the \(edge.title.lowercased()).") {
             $0.updateLayout(for: app) { $0[edge] = .off }
         }
-        selection = nil
     }
 
     /// Removes the selected button or slider. The drawing area always stays.
     func removeSelection() {
+        let layout = config.resolved(for: app)
         switch selection {
-        case .button(let index) where index < config.resolved(for: app).buttons.count: removeButton(index)
-        case .slider(let edge) where config.resolved(for: app).sliders[edge] != nil: removeSlider(edge)
+        case .button(let index) where index < layout.buttons.count: removeButton(index)
+        case .slider(let edge) where layout.sliders[edge] != nil: removeSlider(edge)
         default: break
         }
     }
 
     func useButtonsOfEverything() {
-        let app = app
-        edit("Use the Buttons of Everything", notice: "The buttons come from Everything.") {
+        edit(
+            "Use the Buttons of Everything", endingAt: padTab(), notice: "The buttons come from Everything."
+        ) {
             $0.updateLayout(for: app) { $0.buttons = nil }
         }
-        selection = nil
     }
 
     func useSliderOfEverything(_ edge: PadModel.Edge) {
-        let app = app
-        edit("Use the Slider of Everything", notice: "The \(edge.title.lowercased()) comes from Everything.") {
+        edit(
+            "Use the Slider of Everything", endingAt: padTab(),
+            notice: "The \(edge.title.lowercased()) comes from Everything."
+        ) {
             $0.updateLayout(for: app) { $0[edge] = .inherit }
         }
-        selection = nil
+    }
+
+    func addApp(_ app: AppInfo) {
+        edit("Add \(app.name)", endingAt: Edit.Place(tab: .pad, app: app.id, selection: nil)) { $0.addApp(app.id) }
     }
 
     func removeApp(_ app: AppInfo) {
         edit("Remove \(app.name)", notice: "Removed the layout of \(app.name).") { $0.removeApp(app.id) }
+    }
+
+    /// The chosen layout, with another part selected or none.
+    private func padTab(selecting zone: PadGeometry.Zone? = nil) -> Edit.Place {
+        Edit.Place(tab: .pad, app: app, selection: zone)
     }
 }
 

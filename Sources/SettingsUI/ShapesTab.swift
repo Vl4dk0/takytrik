@@ -22,6 +22,8 @@ struct ShapesTab: View {
             Button("New Shape", systemImage: "plus") { lesson = .newShape }
         }
         .padding()
+        // Before the sheet, which stays usable when the file breaks while it is open.
+        .disabled(model.isReadOnly)
         .sheet(item: $lesson) { lesson in
             TeachSheet(model: model, teacher: teacher, lesson: lesson)
         }

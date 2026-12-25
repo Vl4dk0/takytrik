@@ -43,7 +43,7 @@ struct AppRow: View {
                 ForEach(
                     AppInfo.running().filter { running in !model.config.apps.contains { $0.app == running.id } }
                 ) { app in
-                    Button(app.name) { add(app.id) }
+                    Button(app.name) { model.addApp(app) }
                 }
                 Divider()
                 Button("Choose…") { isChoosing = true }
@@ -53,14 +53,9 @@ struct AppRow: View {
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.applicationBundle]) { result in
             if case .success(let url) = result, let bundleID = Bundle(url: url)?.bundleIdentifier {
-                add(bundleID)
+                model.addApp(AppInfo(bundleID: bundleID))
             }
         }
         .fileDialogDefaultDirectory(.applicationDirectory)
-    }
-
-    private func add(_ bundleID: String) {
-        model.edit("Add \(AppInfo(bundleID: bundleID).name)") { $0.addApp(bundleID) }
-        model.app = bundleID
     }
 }

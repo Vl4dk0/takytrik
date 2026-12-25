@@ -6,7 +6,7 @@ import SwiftUI
 struct PadCanvas: View {
     let model: SettingsModel
 
-    @State private var drag: ButtonDrag?
+    @State private var latestDrag: ButtonDrag?
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
@@ -38,7 +38,7 @@ struct PadCanvas: View {
                         .animation(drag == nil || isDragged || reducesMotion ? nil : .snappy, value: drag?.target)
                         .zIndex(isDragged ? 1 : 0)
                         .gesture(
-                            reorder(zone, of: layout.buttons.indices, in: drawing),
+                            reorder(zone, of: layout.buttons, in: drawing),
                             isEnabled: isMovable(zone, in: layout)
                         )
                     }
@@ -57,6 +57,11 @@ struct PadCanvas: View {
         .onExitCommand { model.selection = nil }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pad")
+    }
+
+    /// The drag in progress. It ends when the row changes under it, such as by an edit of the file.
+    private var drag: ButtonDrag? {
+        latestDrag.flatMap { $0.row == model.config.resolved(for: model.app).buttons ? $0 : nil }
     }
 
     private func drawing(of layout: ResolvedLayout, in size: CGSize) -> PadDrawing {
@@ -78,7 +83,7 @@ struct PadCanvas: View {
         if case .button = zone { layout.buttons.count > 1 } else { false }
     }
 
-    private func reorder(_ zone: PadGeometry.Zone, of row: Range<Int>, in drawing: PadDrawing) -> some Gesture {
+    private func reorder(_ zone: PadGeometry.Zone, of row: [PadButton], in drawing: PadDrawing) -> some Gesture {
         DragGesture(minimumDistance: 5, coordinateSpace: .global)
             .onChanged { value in
                 guard case .button(let source) = zone, let frame = drawing.frame(of: zone) else { return }
@@ -88,14 +93,14 @@ struct PadCanvas: View {
                 }
                 // The other buttons count in their own places, so a preview that moves them cannot change the target.
                 let centre = frame.midX + value.translation.width
-                let target = row.count { index in
+                let target = row.indices.count { index in
                     index != source && (drawing.frame(of: .button(index))?.midX ?? .infinity) < centre
                 }
-                drag = ButtonDrag(source: source, target: target, offset: value.translation.width)
+                latestDrag = ButtonDrag(row: row, source: source, target: target, offset: value.translation.width)
             }
             .onEnded { _ in
                 if let drag, drag.target != drag.source { model.moveButton(from: drag.source, to: drag.target) }
-                drag = nil
+                latestDrag = nil
             }
     }
 

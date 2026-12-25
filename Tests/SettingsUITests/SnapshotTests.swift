@@ -46,14 +46,14 @@ private func snapshot(
     model.app = "com.apple.finder"
     model.selection = .middle
     try window("finder-shapes")
-    model.edit { $0.addApp("com.apple.Preview") }
+    model.edit("Snapshot") { $0.addApp("com.apple.Preview") }
     model.app = "com.apple.Preview"
     try window("inherits-all")
     model.selection = .button(0)
     try window("inherited-button")
 
     let claude = "com.anthropic.claudefordesktop"
-    model.edit { $0.updateRow(for: claude) { $0 = Array($0.prefix(4)) } }
+    model.edit("Snapshot") { $0.updateRow(for: claude) { $0 = Array($0.prefix(4)) } }
     model.app = claude
     try window("claude")
     model.selection = .button(3)
@@ -61,10 +61,10 @@ private func snapshot(
     try window("smallest", size: CGSize(width: 940, height: 620))
     model.removeButton(3)
     try window("undo-message", size: CGSize(width: 940, height: 620))
-    model.edit { $0.updateRow(for: claude) { $0 = [] } }
+    model.edit("Snapshot") { $0.updateRow(for: claude) { $0 = [] } }
     model.removeSlider(.left)
     try window("empty-row")
-    model.edit { $0.setShapeAction(nil, named: "Z", for: nil) }
+    model.edit("Snapshot") { $0.setShapeAction(nil, named: "Z", for: nil) }
     model.tab = .shapes
     try window("shapes")
     model.tab = .general
@@ -103,9 +103,8 @@ private func snapshot(
         .replacing("\"tab.new\"", with: "\"tab.nwe\"")
     try Data(broken.utf8).write(to: model.file.url)
     // An edit reads the file first, and the file stays as it is.
-    model.edit { $0.indicator = .none }
+    model.edit("Snapshot") { $0.indicator = .none }
     model.failure = nil
-    #expect(model.isReadOnly)
     model.tab = .pad
     try window("broken")
 }

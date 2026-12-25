@@ -47,9 +47,10 @@ public final class ShapeTeacher {
 
     var canRemoveLast: Bool { samples.count > keptCount }
 
-    /// Begins a lesson that adds to `kept`. Teaching waits for `isTeaching`.
-    func start(replacing name: String?, among shapes: [String: PadModel.Shape], keeping kept: [Stroke] = []) {
-        known = ShapeRecognizer(shapes: shapes.filter { $0.key != name }.mapValues(\.samples))
+    /// Begins a lesson in a config with `shapes`. Teaching waits for `isTeaching`.
+    func start(_ lesson: Lesson, among shapes: [String: PadModel.Shape]) {
+        let kept = if case .addExamples(let name) = lesson { shapes[name]?.samples ?? [] } else { [Stroke]() }
+        known = ShapeRecognizer(shapes: shapes.filter { $0.key != lesson.shape }.mapValues(\.samples))
         keptCount = kept.count
         samples = kept
         stroke = []

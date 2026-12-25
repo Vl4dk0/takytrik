@@ -1,5 +1,8 @@
+import PadModel
+
 /// A button that is dragged along the row.
-struct ButtonDrag: Equatable {
+struct ButtonDrag {
+    let row: [PadButton]
     let source: Int
     /// The position it takes when it is dropped.
     var target: Int

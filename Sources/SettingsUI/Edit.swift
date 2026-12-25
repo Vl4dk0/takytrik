@@ -1,6 +1,6 @@
 import PadModel
 
-/// One change of the config, with the place in the window where it was made.
+/// One change of the config, with the places in the window before and after it.
 struct Edit {
     struct Place: Hashable {
         let tab: SettingsModel.Tab
@@ -9,7 +9,8 @@ struct Edit {
     }
 
     let name: String
-    let place: Place
     let before: Config
     let after: Config
+    let start: Place
+    let end: Place
 }
