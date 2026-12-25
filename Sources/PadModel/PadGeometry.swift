@@ -52,9 +52,9 @@ public struct PadGeometry: Sendable, Hashable {
         if let row = buttons.first, point.y >= row.minY {
             return .button(buttons.lastIndex { point.x >= $0.minX } ?? 0)
         }
-        if point.x < middle.minX { return .slider(.left) }
+        if point.x < middle.minX, sliders[.left] != nil { return .slider(.left) }
         if point.x >= middle.maxX, sliders[.right] != nil { return .slider(.right) }
-        if point.y < middle.minY { return .slider(.bottom) }
+        if point.y < middle.minY, sliders[.bottom] != nil { return .slider(.bottom) }
         return .middle
     }
 }

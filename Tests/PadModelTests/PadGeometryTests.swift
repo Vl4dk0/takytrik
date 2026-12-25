@@ -27,5 +27,8 @@ import Testing
 @Test func anEmptyLayoutIsAllMiddle() {
     let geometry = PadGeometry(size: TraceBuilder.pad, layout: ResolvedLayout())
     #expect(geometry.middle == CGRect(origin: .zero, size: TraceBuilder.pad))
-    #expect(geometry.zone(at: CGPoint(x: 0, y: 76.8)) == .middle)
+    // A finger slightly outside the pad is not on a slider that the layout does not have.
+    for (x, y) in [(0, 76.8), (-0.5, 30), (125.3, 30), (60, -0.5), (60, 77.3)] {
+        #expect(geometry.zone(at: CGPoint(x: x, y: y)) == .middle, "\(x), \(y)")
+    }
 }
