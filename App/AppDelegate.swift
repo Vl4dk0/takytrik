@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makePermissionWindow() -> NSWindow {
         let content = PermissionContent(session: session) { [weak self] in self?.permissionWindow?.close() }
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
-        window.title = "Trackpad"
+        window.title = "takytrik"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.center()

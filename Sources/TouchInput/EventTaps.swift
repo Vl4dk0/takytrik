@@ -87,7 +87,7 @@ final class EventTaps: Sendable {
             core.run { $0.interrupt(at: $1) }
             threadEnded.signal()
         }
-        thread.name = "dev.vladko.trackpad.input"
+        thread.name = "dev.vladko.takytrik.input"
         thread.qualityOfService = .userInteractive
         thread.start()
         ready.wait()
@@ -112,7 +112,7 @@ final class EventTaps: Sendable {
 
     /// An active tap whose permission is gone can freeze the pointer, so the check does not wait for the input thread.
     private func watchPermission() {
-        let queue = DispatchQueue(label: "dev.vladko.trackpad.permission", qos: .userInitiated)
+        let queue = DispatchQueue(label: "dev.vladko.takytrik.permission", qos: .userInitiated)
         let check: @Sendable () -> Void = { [self] in
             if isAllowed {
                 perform { [self] in repairTaps() }

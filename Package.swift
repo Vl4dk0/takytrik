@@ -7,11 +7,11 @@ let ui: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "TrackpadKit",
+    name: "takytrikKit",
     platforms: [.macOS(.v27)],
     products: [
         .library(
-            name: "TrackpadKit",
+            name: "takytrikKit",
             targets: [
                 "PadModel", "PadEngine", "ConfigStore", "TouchInput", "Actions", "PadViews", "Overlay", "SettingsUI",
             ]

@@ -21,13 +21,13 @@ public struct PermissionView: View {
                 .font(.system(size: 44))
                 .foregroundStyle(isAllowed ? .green : .accentColor)
                 .accessibilityHidden(true)
-            Text(isAllowed ? "The pad is ready" : "Trackpad needs Accessibility")
+            Text(isAllowed ? "The pad is ready" : "takytrik needs Accessibility")
                 .font(.title2.bold())
             Text(
                 isAllowed
                     ? "Hold \(key.label) and use one finger on the trackpad."
                     : "macOS allows an app to block clicks and press keys only with this permission. "
-                        + "Turn on Trackpad in the list, and the pad starts by itself."
+                        + "Turn on takytrik in the list, and the pad starts by itself."
             )
             .multilineTextAlignment(.center)
             .foregroundStyle(.secondary)

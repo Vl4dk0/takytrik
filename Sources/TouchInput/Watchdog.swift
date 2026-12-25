@@ -24,7 +24,7 @@ final class Watchdog: Sendable {
 
     func start() {
         let thread = Thread { [self] in run() }
-        thread.name = "dev.vladko.trackpad.watchdog"
+        thread.name = "dev.vladko.takytrik.watchdog"
         thread.qualityOfService = .userInteractive
         thread.start()
     }

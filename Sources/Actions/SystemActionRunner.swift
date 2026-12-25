@@ -2,7 +2,7 @@ import AppKit
 import PadModel
 import os
 
-let log = Logger(subsystem: "dev.vladko.trackpad", category: "actions")
+let log = Logger(subsystem: "dev.vladko.takytrik", category: "actions")
 
 /// Runs actions on this Mac.
 public actor SystemActionRunner: ActionRunner {
@@ -31,7 +31,7 @@ public actor SystemActionRunner: ActionRunner {
     }
 
     /// Posting asks macOS for the permission, which can block.
-    private static let liftQueue = DispatchQueue(label: "dev.vladko.trackpad.lift", qos: .userInteractive)
+    private static let liftQueue = DispatchQueue(label: "dev.vladko.takytrik.lift", qos: .userInteractive)
 
     public func run(_ action: Action) async {
         switch action {

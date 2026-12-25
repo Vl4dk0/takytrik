@@ -16,7 +16,7 @@ final class PadSession {
         case running, permissionMissing, trackpadUnavailable
     }
 
-    let file = ConfigFile(folder: .homeDirectory.appending(path: ".config/trackpad"))
+    let file = ConfigFile(folder: .homeDirectory.appending(path: ".config/takytrik"))
     let teacher = ShapeTeacher()
     let recorder = KeyRecorder()
     private(set) var input = Input.permissionMissing {

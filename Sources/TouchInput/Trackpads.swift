@@ -19,7 +19,7 @@ final class Trackpads: Sendable {
     private let onRestart: @Sendable () -> Void
 
     /// Starting a device can block for seconds, so it never happens on a thread that others wait for.
-    private let queue = DispatchQueue(label: "dev.vladko.trackpad.devices", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "dev.vladko.takytrik.devices", qos: .userInitiated)
     // Used on `queue` only.
     private nonisolated(unsafe) var devices: [MultitouchFramework.Device] = []
     private nonisolated(unsafe) var list: CFArray?

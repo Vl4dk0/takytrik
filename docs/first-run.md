@@ -4,7 +4,7 @@
 1. Find your signing identity: `security find-identity -v -p codesigning`
 2. Copy `Local.xcconfig.example` to `Local.xcconfig` and fill it in.
 3. Run `scripts/install.sh`. The pad does nothing before step 4.
-4. Click Open System Settings and turn on Trackpad under Accessibility. The window must say "The pad is ready". If it does not, quit and open the app again.
+4. Click Open System Settings and turn on takytrik under Accessibility. The window must say "The pad is ready". If it does not, quit and open the app again.
 
 Quit the app before you ever turn its permission off. If letters act as shortcuts, press and release both Command keys.
 
@@ -12,7 +12,7 @@ Quit the app before you ever turn its permission off. If letters act as shortcut
 1. Do not hold the key. Move, click, drag, scroll. All is normal.
 2. Hold left Command and move one finger. The cursor stands still. Let go of the key: the cursor moves at once. Do the same with right Command.
 3. Hold the key and keep one finger still for 10 s, then move it. The cursor stays still, and the pad stays open.
-4. Run `sleep 5; pkill -9 -x Trackpad`, then hold the key with one finger down. When the app ends, the cursor moves again.
+4. Run `sleep 5; pkill -9 -x takytrik`, then hold the key with one finger down. When the app ends, the cursor moves again.
 5. Hold the key and scroll with two fingers. It scrolls.
 6. Keep one finger on the pad with the key held, and use a mouse. The mouse moves and clicks.
 
@@ -38,4 +38,4 @@ Quit the app before you ever turn its permission off. If letters act as shortcut
 Close the lid for a minute, wake the Mac, wait 2 s, and repeat 1.2 and 2.2.
 
 If something fails, save the log:
-`log show --last 10m --predicate 'subsystem == "dev.vladko.trackpad"' > trackpad.log`
+`log show --last 10m --predicate 'subsystem == "dev.vladko.takytrik"' > takytrik.log`

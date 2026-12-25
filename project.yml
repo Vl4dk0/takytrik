@@ -1,22 +1,22 @@
-name: Trackpad
+name: takytrik
 options:
   deploymentTarget:
     macOS: "27.0"
 packages:
-  TrackpadKit:
+  takytrikKit:
     path: .
 configFiles:
-  Debug: App/Trackpad.xcconfig
-  Release: App/Trackpad.xcconfig
+  Debug: App/takytrik.xcconfig
+  Release: App/takytrik.xcconfig
 targets:
-  Trackpad:
+  takytrik:
     type: application
     platform: macOS
     sources:
       - path: App
         excludes: ["*.xcconfig"]
     dependencies:
-      - package: TrackpadKit
+      - package: takytrikKit
     info:
       path: App/Info.plist
       properties:
@@ -25,15 +25,15 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.vladko.trackpad
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: dev.vladko.takytrik
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "6.0"
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT: YES
         ENABLE_APP_SANDBOX: NO
 schemes:
-  Trackpad:
+  takytrik:
     build:
       targets:
-        Trackpad: all
+        takytrik: all

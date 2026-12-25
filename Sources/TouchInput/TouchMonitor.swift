@@ -3,7 +3,7 @@ import PadModel
 import Synchronization
 import os
 
-let log = Logger(subsystem: "dev.vladko.trackpad", category: "input")
+let log = Logger(subsystem: "dev.vladko.takytrik", category: "input")
 
 /// Feeds the engine with touches and the held key, and applies its pointer rule.
 ///

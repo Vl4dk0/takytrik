@@ -68,7 +68,7 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
 @MainActor
 @Test func symlinkedFileStaysALinkAndIsWatched() async throws {
     let folder = try temporaryFolder()
-    let dotfile = try temporaryFolder().appending(path: "trackpad.json")
+    let dotfile = try temporaryFolder().appending(path: "takytrik.json")
     try contents(.small).write(to: dotfile)
     let link = folder.appending(path: "config.json")
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: dotfile)

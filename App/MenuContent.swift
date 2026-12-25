@@ -33,6 +33,6 @@ struct MenuContent: View {
         }
         Button("Open Config File") { NSWorkspace.shared.open(session.file.url) }
         Divider()
-        Button("Quit Trackpad") { NSApp.terminate(nil) }
+        Button("Quit takytrik") { NSApp.terminate(nil) }
     }
 }
