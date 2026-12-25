@@ -1,6 +1,9 @@
 import AppKit
 import PadModel
 import Synchronization
+import os
+
+let log = Logger(subsystem: "dev.vladko.trackpad", category: "input")
 
 /// Feeds the engine with touches and the held key, and applies its pointer rule.
 ///

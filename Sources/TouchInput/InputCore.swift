@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import PadModel
+import Synchronization
 
 /// Joins keys, touches and pointer events, and decides what happens to each pointer event.
 ///
@@ -159,5 +160,44 @@ struct InputCore {
 
     private mutating func send(_ kind: InputEvent.Kind, at time: TimeInterval) {
         for event in engine.process(InputEvent(time: time, kind)) { emit(TimedPadEvent(time: time, event)) }
+    }
+}
+
+/// Picks the pad that is in use. The first pad touched keeps the focus until its last finger lifts.
+struct PadFocus {
+    private(set) var active: Int?
+    /// Pads touched while another one had the focus. They stay out until their fingers lift.
+    private var ignored: Set<Int> = []
+
+    /// Whether the engine gets this frame.
+    mutating func accepts(pad: Int, isTouched: Bool) -> Bool {
+        if active == pad {
+            if !isTouched { active = nil }
+            return true
+        }
+        guard isTouched else {
+            ignored.remove(pad)
+            return false
+        }
+        guard active == nil, !ignored.contains(pad) else {
+            ignored.insert(pad)
+            return false
+        }
+        active = pad
+        return true
+    }
+}
+
+/// The one lock around the core. The time is read inside it, so the core sees time only move forward.
+final class SharedCore: Sendable {
+    private let core: Mutex<InputCore>
+
+    init(_ core: InputCore) {
+        self.core = Mutex(core)
+    }
+
+    @discardableResult
+    func run<T: Sendable>(_ body: (inout InputCore, TimeInterval) -> T) -> T {
+        core.withLock { body(&$0, ProcessInfo.processInfo.systemUptime) }
     }
 }
