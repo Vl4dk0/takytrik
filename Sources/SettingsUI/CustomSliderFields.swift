@@ -13,18 +13,9 @@ struct CustomSliderFields: View {
         LabeledContent("Up or right") {
             ActionField(action: slider.increase) { action in change { $0.increase = action } }
         }
-        TextField(
-            "Label",
-            text: Binding {
-                slider.label ?? ""
-            } set: { label in
-                // A field also reports its text when it only gets or loses the keyboard.
-                guard label != slider.label ?? "" else { return }
-                change(isTyping: true) { $0.label = label.isEmpty ? nil : label }
-            },
-            prompt: Text(PadModel.Slider.custom(slider).label)
-        )
-        .textFieldStyle(.roundedBorder)
+        LabelField(label: slider.label, automatic: PadModel.Slider.custom(slider).label) { label in
+            change(isTyping: true) { $0.label = label }
+        }
         LabeledContent("Icon") {
             IconField(icon: slider.icon, automatic: "slider.horizontal.3") { icon in change { $0.icon = icon } }
         }

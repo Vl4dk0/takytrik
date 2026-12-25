@@ -17,20 +17,9 @@ struct ButtonInspector: View {
                     model.changeButton(index, "Action") { $0.action = action }
                 }
             }
-            TextField(
-                "Label",
-                text: Binding {
-                    button.customLabel ?? ""
-                } set: { label in
-                    // A field also reports its text when it only gets or loses the keyboard.
-                    guard label != button.customLabel ?? "" else { return }
-                    model.changeButton(index, "Label", isTyping: true) {
-                        $0.customLabel = label.isEmpty ? nil : label
-                    }
-                },
-                prompt: Text(button.action.label)
-            )
-            .textFieldStyle(.roundedBorder)
+            LabelField(label: button.customLabel, automatic: button.action.label) { label in
+                model.changeButton(index, "Label", isTyping: true) { $0.customLabel = label }
+            }
             LabeledContent("Icon") {
                 IconField(icon: button.customIcon, automatic: button.action.icon) { icon in
                     model.changeButton(index, "Icon") { $0.customIcon = icon }
