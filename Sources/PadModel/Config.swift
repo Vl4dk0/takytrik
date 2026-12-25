@@ -13,7 +13,7 @@ public struct Config: Sendable, Hashable {
 
     public init(
         key: Set<PadKey> = [.command],
-        indicator: IndicatorStyle = .small,
+        indicator: IndicatorStyle = .pad,
         shapes: [String: Shape] = [:],
         everything: Layout = Layout(),
         apps: [AppLayout] = []

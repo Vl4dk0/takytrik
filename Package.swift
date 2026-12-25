@@ -33,7 +33,12 @@ let package = Package(
         ),
         .executableTarget(name: "padrecord", dependencies: ["PadModel", "TouchInput"]),
 
-        .target(name: "PadTesting", dependencies: ["PadModel"], path: "Tests/PadTesting"),
+        .target(
+            name: "PadTesting",
+            dependencies: ["PadModel"],
+            path: "Tests/PadTesting",
+            resources: [.copy("sample.json")]
+        ),
         .testTarget(name: "PadModelTests", dependencies: ["PadModel", "PadTesting"]),
         .testTarget(name: "PadEngineTests", dependencies: ["PadEngine", "PadTesting"]),
         .testTarget(name: "ConfigStoreTests", dependencies: ["ConfigStore"]),

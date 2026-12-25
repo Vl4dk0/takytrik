@@ -15,7 +15,7 @@ func replay(name: String) async throws {
     let expected = try String(contentsOf: folder.appending(path: "\(name).expected.txt"), encoding: .utf8)
 
     let runner = FakeRunner()
-    var engine = PadGestureEngine(layout: Config.initial.resolved(for: trace.app))
+    var engine = PadGestureEngine(layout: Config.sample.resolved(for: trace.app))
     for event in trace.events {
         for padEvent in engine.process(event) {
             _ = await runner.perform(padEvent)

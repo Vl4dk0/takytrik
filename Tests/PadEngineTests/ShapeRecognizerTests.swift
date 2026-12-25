@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import PadEngine
 import PadModel
+import PadTesting
 import Testing
 
 /// A stroke through the corners, with a point every millimetre.
@@ -27,7 +28,7 @@ private func circle(from start: Double, clockwise: Bool) -> Stroke {
 }
 
 private let taught = Dictionary(
-    uniqueKeysWithValues: Config.initial.resolved(for: nil).shapes.map { ($0.name, $0.samples) }
+    uniqueKeysWithValues: Config.sample.resolved(for: nil).shapes.map { ($0.name, $0.samples) }
 )
 
 @Test func swipesAndMirroredShapesAreToldApart() {

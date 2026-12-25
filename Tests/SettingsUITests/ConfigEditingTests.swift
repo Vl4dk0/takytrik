@@ -1,11 +1,12 @@
 import PadModel
+import PadTesting
 import Testing
 
 @testable import SettingsUI
 
 /// The window must never write a config that the file format rejects.
 @Test func editsKeepTheConfigValid() {
-    var config = Config.initial
+    var config = Config.sample
     let app = "com.example.app"
     config.addApp(app)
 

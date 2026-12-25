@@ -5,7 +5,7 @@ import PadTesting
 import Testing
 
 /// Buttons: previous, play/pause, next. Sliders: brightness left, volume right. Shapes: the four of the first config.
-private let layout = Config.initial.resolved(for: nil)
+private let layout = Config.sample.resolved(for: nil)
 
 private func events(_ input: TraceBuilder) -> [PadEvent] {
     var engine = PadGestureEngine(layout: layout)
@@ -56,7 +56,7 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
 }
 
 @Test func nothingOfOneAppRunsInAnother() {
-    let chrome = Config.initial.resolved(for: "com.google.Chrome")
+    let chrome = Config.sample.resolved(for: "com.google.Chrome")
     func results(_ before: TraceBuilder, _ gesture: (TraceBuilder) -> TraceBuilder) -> [PadEvent] {
         var engine = PadGestureEngine(layout: chrome)
         var events = before.events.flatMap { engine.process($0) }
@@ -116,7 +116,7 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
 }
 
 @Test func aSteppedSliderNeedsAFullStepToTurnBack() {
-    var engine = PadGestureEngine(layout: Config.initial.resolved(for: "com.google.Chrome"))
+    var engine = PadGestureEngine(layout: Config.sample.resolved(for: "com.google.Chrome"))
     let start = TraceBuilder().hold().touch(122, 10).move(to: 122, 31)
     let jitter = start.move(to: 122, 29).move(to: 122, 31).move(to: 122, 29)
     let steps = jitter.move(to: 122, 9).lift().events.flatMap { engine.process($0) }.compactMap { event in
