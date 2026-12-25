@@ -1,3 +1,5 @@
+import CoreGraphics
+
 /// A keyboard shortcut, written as `cmd+shift+t`.
 ///
 /// The key is the character or key name, not a key code. The code depends on the keyboard layout in use.
@@ -12,6 +14,17 @@ public struct KeyStroke: Sendable, Hashable {
             case .shift: "⇧"
             case .cmd: "⌘"
             case .fn: "fn "
+            }
+        }
+
+        /// The flag of keyboard events, for both sides.
+        public var flag: CGEventFlags {
+            switch self {
+            case .ctrl: .maskControl
+            case .opt: .maskAlternate
+            case .shift: .maskShift
+            case .cmd: .maskCommand
+            case .fn: .maskSecondaryFn
             }
         }
     }

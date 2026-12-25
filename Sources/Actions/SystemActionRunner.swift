@@ -27,7 +27,7 @@ public actor SystemActionRunner: ActionRunner {
 
     /// Lifts every modifier key that is down. An app that was killed can leave behind a Command that it pressed.
     public static func liftAll() {
-        liftQueue.async { EventPoster.post(KeyPlan.lift(Set(EventPoster.heldModifiers().map(\.key)), stillDown: [])) }
+        liftQueue.async { EventPoster.post(KeyPlan.lift(Set(EventPoster.heldModifiers()), stillDown: [])) }
     }
 
     /// Posting asks macOS for the permission, which can block.
@@ -136,9 +136,9 @@ public actor SystemActionRunner: ActionRunner {
     }
 
     /// Posts a plan for the modifiers that are down, and presses those it lifted again if a hand still holds them.
-    private func post(_ plan: ([ModifierKey]) -> KeyPlan) {
+    private func post(_ plan: ([HoldKey]) -> KeyPlan) {
         let held = EventPoster.heldModifiers().filter { $0 != switcher.ownKey }
-        let heldKeys = Set(held.map(\.key))
+        let heldKeys = Set(held)
         keys.beginUse(of: heldKeys)
         let plan = plan(held)
         EventPoster.post(plan.events)

@@ -5,28 +5,28 @@ import Testing
 
 @testable import Actions
 
-private let commands = [ModifierKey.leftCommand, .rightCommand]
+private let commands = [HoldKey.leftCommand, .rightCommand]
 
-@Test(arguments: commands) func aShortcutLiftsTheHeldKeyAndPutsItBack(held: ModifierKey) {
-    let control = ModifierKey.leftControl
+@Test(arguments: commands) func aShortcutLiftsTheHeldKeyAndPutsItBack(held: HoldKey) {
+    let control = HoldKey.leftControl
     let arrow = control.flags.union([.maskSecondaryFn, .maskNumericPad])
     let plan = KeyPlan.chord(Chord(code: 123, modifiers: [.ctrl, .fn]), holding: [held])
     #expect(
         plan.events == [
-            .modifier(held.code, flags: []),
-            .modifier(control.code, flags: control.flags),
+            .modifier(held.keyCode, flags: []),
+            .modifier(control.keyCode, flags: control.flags),
             .key(123, down: true, flags: arrow),
             .key(123, down: false, flags: arrow),
-            .modifier(control.code, flags: []),
+            .modifier(control.keyCode, flags: []),
         ])
-    #expect(plan.restoring(down: [held.key], of: [held]) == [.modifier(held.code, flags: held.flags)])
+    #expect(plan.restoring(down: [held], of: [held]) == [.modifier(held.keyCode, flags: held.flags)])
     #expect(plan.restoring(down: [], of: [held]) == [])
 }
 
 /// The hand lets go at every moment of an action. The keyboard reports it at every later moment, and the key tap too or
 /// not at all. The key must end up.
 @Test(arguments: [Chord(code: 123, modifiers: [.ctrl]), Chord(code: 8, modifiers: [.cmd])], commands)
-func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: ModifierKey) {
+func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: HoldKey) {
     let stepCount = 5
     for release in 0...stepCount {
         for (report, tapReport) in (release...stepCount).flatMap({ report in
@@ -34,31 +34,31 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: ModifierKey
         }) {
             let isDown = Mutex(true)
             func post(_ events: [KeyEvent]) {
-                for case .modifier(held.code, let flags) in events { isDown.withLock { $0 = !flags.isEmpty } }
+                for case .modifier(held.keyCode, let flags) in events { isDown.withLock { $0 = !flags.isEmpty } }
                 for case .key(_, _, let flags) in events where flags.contains(held.flags) {
                     isDown.withLock { $0 = true }
                 }
             }
-            let keys = PhysicalKeys { lifted, _ in if lifted.contains(held.key) { isDown.withLock { $0 = false } } }
-            keys.tapSaw(held.key, isDown: true)
-            keys.hardwareSaw(held.key, isDown: true)
+            let keys = PhysicalKeys { lifted, _ in if lifted.contains(held) { isDown.withLock { $0 = false } } }
+            keys.tapSaw(held, isDown: true)
+            keys.hardwareSaw(held, isDown: true)
             func pause(_ step: Int) {
                 if step == release { isDown.withLock { $0 = false } }
-                if step == report { keys.hardwareSaw(held.key, isDown: false) }
-                if step == tapReport { keys.tapSaw(held.key, isDown: false) }
+                if step == report { keys.hardwareSaw(held, isDown: false) }
+                if step == tapReport { keys.tapSaw(held, isDown: false) }
             }
 
             pause(0)
-            keys.beginUse(of: [held.key])
+            keys.beginUse(of: [held])
             pause(1)
             let plan = KeyPlan.chord(chord, holding: [held])
             post(plan.events)
             pause(2)
-            let down = keys.areDown([held.key])
+            let down = keys.areDown([held])
             pause(3)
             post(plan.restoring(down: down, of: [held]))
             pause(4)
-            keys.endUse(of: [held.key])
+            keys.endUse(of: [held])
             pause(5)
             #expect(!isDown.withLock { $0 }, "released at \(release), reported at \(report) and \(tapReport)")
         }
@@ -80,21 +80,21 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: ModifierKey
     #expect(keys.areDown([.rightCommand]).isEmpty)
 }
 
-@Test(arguments: commands) func aShortcutThatUsesTheHeldModifierLeavesItDown(held: ModifierKey) {
+@Test(arguments: commands) func aShortcutThatUsesTheHeldModifierLeavesItDown(held: HoldKey) {
     #expect(
         KeyPlan.chord(Chord(code: 8, modifiers: [.cmd]), holding: [held]).events == KeyPlan.tap(8, flags: held.flags))
 }
 
-@Test(arguments: commands) func theAppSwitcherCommitsAndKeepsTheHeldKeyDown(held: ModifierKey) {
+@Test(arguments: commands) func theAppSwitcherCommitsAndKeepsTheHeldKeyDown(held: HoldKey) {
     var switcher = AppSwitcher()
     #expect(switcher.step(forward: true, holding: [held]).events == KeyPlan.tap(48, flags: held.flags))
-    #expect(switcher.commit(holding: [held]) == KeyPlan(events: [.modifier(held.code, flags: [])], lifted: [held]))
+    #expect(switcher.commit(holding: [held]) == KeyPlan(events: [.modifier(held.keyCode, flags: [])], lifted: [held]))
 
     // Without a held Command the switcher presses one and releases it.
-    let command = ModifierKey.leftCommand
-    #expect(switcher.step(forward: true, holding: []).events.first == .modifier(command.code, flags: command.flags))
+    let command = HoldKey.leftCommand
+    #expect(switcher.step(forward: true, holding: []).events.first == .modifier(command.keyCode, flags: command.flags))
     #expect(switcher.ownKey == command)
-    #expect(switcher.commit(holding: []).events == [.modifier(command.code, flags: [])])
+    #expect(switcher.commit(holding: []).events == [.modifier(command.keyCode, flags: [])])
     #expect(switcher.commit(holding: []).events == [])
 }
 
