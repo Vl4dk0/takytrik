@@ -5,10 +5,12 @@ import SwiftUI
 public struct SettingsView: View {
     private let model: SettingsModel
     private let teacher: ShapeTeacher
+    private let recorder: KeyRecorder
 
-    public init(model: SettingsModel, teacher: ShapeTeacher) {
+    public init(model: SettingsModel, teacher: ShapeTeacher, recorder: KeyRecorder) {
         self.model = model
         self.teacher = teacher
+        self.recorder = recorder
     }
 
     public var body: some View {
@@ -34,6 +36,7 @@ public struct SettingsView: View {
             .overlay(alignment: .bottom) { NoticeBar(model: model) }
         }
         .frame(minWidth: 940, minHeight: 620)
+        .environment(recorder)
         .alert("The config was not saved", isPresented: $model.failure.isPresent) {
         } message: {
             Text(model.failure ?? "")

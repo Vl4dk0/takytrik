@@ -15,7 +15,7 @@ struct TrackpadApp: App {
             MenuContent(session: session, showPermissionWindow: delegate.showPermissionWindow)
         }
         Window("Trackpad", id: MenuContent.settingsWindow) {
-            SettingsView(model: delegate.settings, teacher: session.teacher)
+            SettingsView(model: delegate.settings, teacher: session.teacher, recorder: session.recorder)
         }
         .defaultSize(width: 980, height: 660)
         .windowResizability(.contentMinSize)

@@ -35,7 +35,7 @@ private func snapshot(
     let model = SettingsModel(file: ConfigFile(folder: folder))
     let teacher = ShapeTeacher()
     func window(_ name: String, size: CGSize = CGSize(width: 980, height: 660)) throws {
-        try snapshot(SettingsView(model: model, teacher: teacher), name, size: size)
+        try snapshot(SettingsView(model: model, teacher: teacher, recorder: KeyRecorder()), name, size: size)
     }
 
     model.part = .button(1)

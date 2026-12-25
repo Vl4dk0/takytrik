@@ -18,6 +18,7 @@ final class PadSession {
 
     let file = ConfigFile(folder: .homeDirectory.appending(path: ".config/trackpad"))
     let teacher = ShapeTeacher()
+    let recorder = KeyRecorder()
     private(set) var input = Input.permissionMissing {
         didSet { teacher.isPadReady = input == .running }
     }
@@ -46,6 +47,7 @@ final class PadSession {
         }
         updates = [
             Task { await followConfig() },
+            Task { await followKey() },
             Task { await followTeacher() },
             Task { await followFrontApp() },
             Task { await followPermission() },
@@ -106,10 +108,15 @@ final class PadSession {
 
     private func followConfig() async {
         for await config in Observations({ [file] in file.config }) {
-            monitor.setKey(config.key)
             monitor.setLayout(frontLayout)
             indicator.style = config.indicator
         }
+    }
+
+    /// Without a key the pad stays closed. After a recording it opens at the next press of the key.
+    private func followKey() async {
+        let keys = Observations { [file, recorder] in recorder.isRecording ? [] : file.config.key }
+        for await key in keys { monitor.setKey(key) }
     }
 
     private func followTeacher() async {
