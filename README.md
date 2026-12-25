@@ -1,4 +1,4 @@
-# Trackpad
+# takytrik
 
 Vibecoded trackpad tool for macOS. Hold ⌘ and your trackpad becomes a control pad.
 
@@ -18,6 +18,6 @@ You can teach it your own shapes.
 
 ## Download
 
-[Get the latest release](https://github.com/Vl4dk0/trackpad/releases/latest). It needs macOS 27 and Apple silicon.
+[Get the latest release](https://github.com/Vl4dk0/takytrik/releases/latest). It needs macOS 27 and Apple silicon.
 
 The app is not notarized: click Open Anyway in System Settings, Privacy & Security, then allow it under Accessibility.
