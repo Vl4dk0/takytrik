@@ -255,7 +255,8 @@
         "action" : {
           "open" : "com.anthropic.claudefordesktop"
         },
-        "icon" : "terminal"
+        "icon" : "terminal",
+        "label" : "Claude"
       },
       {
         "action" : {
