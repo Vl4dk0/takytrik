@@ -40,7 +40,6 @@ public struct Trace: Sendable, Hashable {
             switch (row.event, row.touches) {
             case (.holdBegan, nil): kind = .holdBegan
             case (.holdEnded, nil): kind = .holdEnded
-            case (.keyTyped, nil): kind = .keyTyped
             case (.pressed, nil): kind = .pressed
             case (nil, let touches?): kind = .touches(TouchFrame(pad: pad, contacts: touches.map(\.contact)))
             default: throw ParseError(line: index + 1, message: "needs either \"event\" or \"touches\"")
@@ -79,7 +78,7 @@ extension Trace {
 
     private struct Row: Codable {
         enum Event: String, Codable {
-            case holdBegan, holdEnded, keyTyped, pressed
+            case holdBegan, holdEnded, pressed
         }
 
         let t: Double
@@ -91,7 +90,6 @@ extension Trace {
             switch input.kind {
             case .holdBegan: event = .holdBegan
             case .holdEnded: event = .holdEnded
-            case .keyTyped: event = .keyTyped
             case .pressed: event = .pressed
             case .touches(let frame): touches = frame.contacts.map(Touch.init)
             }

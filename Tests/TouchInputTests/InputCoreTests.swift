@@ -79,19 +79,19 @@ private struct FixedEngine: GestureEngine {
         core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 2)
         core.modifierChanged(other, flags: ownFlags, isSecureInput: false, at: 3)
         core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 4)
-        #expect(log.all == [.holdBegan, .keyTyped])
+        #expect(log.all == [.holdBegan, .holdEnded])
         core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 5)
         core.modifierChanged(own, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 6)
         core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 7)
         core.modifierChanged(other, flags: [], isSecureInput: false, at: 8)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded])
+        #expect(log.all == [.holdBegan, .holdEnded])
 
         core.modifierChanged(other, flags: otherFlags, isSecureInput: false, at: 9)
         #expect(core.heldKeys == [other])
         // An action lifts the key, so only the keyboard itself reports the release.
         core.sawSyntheticKey(at: 10)
         core.keyReleased(other, at: 10.1)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan, .holdEnded])
+        #expect(log.all == [.holdBegan, .holdEnded, .holdBegan, .holdEnded])
     }
 
     @Test func aShortcutClosesThePadUntilTheNextHold() {
@@ -103,7 +103,7 @@ private struct FixedEngine: GestureEngine {
         #expect(core.needsPointerTap(at: 2) == false)
         release(&core, at: 3)
         press(&core, at: 4)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan])
+        #expect(log.all == [.holdBegan, .holdEnded, .holdBegan])
     }
 
     @Test func aMissedReleaseEndsTheHoldButAFakeLiftDoesNot() {

@@ -49,10 +49,10 @@ private func moved(_ input: TraceBuilder) -> (fraction: Double, steps: Int) {
     let released = TraceBuilder().hold().touch(60, 70).release().lift()
     #expect(results(released) == ["cancelled"])
 
-    let typed = TraceBuilder().hold().touch(120, 20).move(to: 120, 40).typeKey()
-    let after = typed.move(to: 120, 60).lift().touch(60, 70).lift()
-    #expect(results(after) == results(typed))
-    #expect(results(typed).last == "ended right")
+    let slide = TraceBuilder().hold().touch(120, 20).move(to: 120, 40).release()
+    let after = slide.move(to: 120, 60).lift().touch(60, 70).lift()
+    #expect(results(after) == results(slide))
+    #expect(results(slide).last == "ended right")
 }
 
 @Test func nothingOfOneAppRunsInAnother() {

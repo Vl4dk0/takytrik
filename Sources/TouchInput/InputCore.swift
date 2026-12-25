@@ -25,6 +25,7 @@ struct InputCore {
     private var focus = PadFocus()
     private var pad = CGSize.zero
     private var lastFrame = 0.0
+    /// The last time that the hold ended or the keys of a shortcut went up.
     private var holdEnd = 0.0
     /// The rule that each mouse button that is down got at its press. Empty while the pointer tap is off, because a
     /// release then passes unseen.
@@ -98,12 +99,11 @@ struct InputCore {
             case .began:
                 presses = [:]
                 send(.holdBegan, at: time)
-            case .typed:
-                holdEnd = time
-                send(.keyTyped, at: time)
             case .ended:
                 holdEnd = time
                 send(.holdEnded, at: time)
+            case .shortcutReleased:
+                holdEnd = time
             }
         }
     }

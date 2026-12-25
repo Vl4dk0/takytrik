@@ -20,7 +20,6 @@ public struct TraceBuilder {
 
     public func hold() -> Self { adding(.holdBegan) }
     public func release() -> Self { adding(.holdEnded) }
-    public func typeKey() -> Self { adding(.keyTyped) }
     public func press() -> Self { adding(.pressed) }
 
     /// Lands a finger. The default size is a fingertip.

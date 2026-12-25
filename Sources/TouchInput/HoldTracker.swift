@@ -12,7 +12,11 @@ struct HoldTracker {
     }
 
     enum Change: Equatable {
-        case began, typed, ended
+        case began
+        /// The keys are up, or the hold became a keyboard shortcut.
+        case ended
+        /// The keys of a keyboard shortcut are up. The hold ended when it was typed.
+        case shortcutReleased
     }
 
     /// How long the key state is unreliable after the app posts a key event, which can fake a lift of the held key.
@@ -59,7 +63,7 @@ struct HoldTracker {
     mutating func keyTyped() -> [Change] {
         guard phase == .holding else { return [] }
         phase = .typed
-        return [.typed]
+        return [.ended]
     }
 
     /// The app itself posted a key event.
@@ -82,10 +86,15 @@ struct HoldTracker {
 
     /// Ends the hold. The next one needs a new press of the keys.
     mutating func release() -> [Change] {
-        guard phase != .idle else { return [] }
-        phase = .idle
-        held = []
-        return [.ended]
+        defer {
+            phase = .idle
+            held = []
+        }
+        return switch phase {
+        case .idle: []
+        case .holding: [.ended]
+        case .typed: [.shortcutReleased]
+        }
     }
 
     /// Arrow keys also set the fn flag, so it counts only when fn is one of the keys.

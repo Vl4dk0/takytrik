@@ -39,6 +39,14 @@ struct Claim {
         if case .click = gesture { true } else { false }
     }
 
+    /// A slide, a drawing or a click runs.
+    var isActing: Bool {
+        switch gesture {
+        case .sliding, .drawing, .click: true
+        case .button, .slider, .touching, .spent: false
+        }
+    }
+
     var pointerRule: PointerRule { isClick ? .pass : .block }
 
     /// What ends the series of events that the gesture began.

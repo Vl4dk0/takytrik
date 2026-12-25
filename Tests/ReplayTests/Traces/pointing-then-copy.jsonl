@@ -41,6 +41,5 @@
 {"t":0.39,"touches":[{"id":1,"size":9,"x":106,"y":67}]}
 {"t":0.4,"touches":[{"id":1,"size":9,"x":108,"y":68.5}]}
 {"t":0.41,"touches":[{"id":1,"size":9,"x":110,"y":70}]}
-{"event":"keyTyped","t":0.42}
+{"event":"holdEnded","t":0.42}
 {"t":0.43,"touches":[]}
-{"event":"holdEnded","t":0.44}
