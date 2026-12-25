@@ -106,11 +106,19 @@ public actor SystemActionRunner: ActionRunner {
         case .lastApp:
             post { switcher.step(forward: true, holding: $0) }
             post { switcher.commit(holding: $0) }
-        case .copy, .paste, .cut, .undo, .redo, .selectAll, .newTab, .closeTab, .nextTab, .reopenTab, .back,
-            .forward, .reload:
-            if let stroke = Shortcuts.stroke(for: action) {
-                await type(stroke)
-            }
+        case .copy: await type(.command("c"))
+        case .paste: await type(.command("v"))
+        case .cut: await type(.command("x"))
+        case .undo: await type(.command("z"))
+        case .redo: await type(KeyStroke([.cmd, .shift], .character("z")))
+        case .selectAll: await type(.command("a"))
+        case .newTab: await type(.command("t"))
+        case .closeTab: await type(.command("w"))
+        case .nextTab: await type(KeyStroke([.ctrl], .special(.tab)))
+        case .reopenTab: await type(KeyStroke([.cmd, .shift], .character("t")))
+        case .back: await type(.command("["))
+        case .forward: await type(.command("]"))
+        case .reload: await type(.command("r"))
         }
     }
 

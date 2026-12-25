@@ -34,91 +34,50 @@ public enum NamedAction: String, Sendable, Hashable, CaseIterable {
     case fullScreen = "window.fullScreen"
     case lastApp = "app.last"
 
-    public var label: String {
+    private var facts: (label: String, icon: String, group: ActionGroup) {
         switch self {
-        case .playPause: "Play/Pause"
-        case .nextTrack: "Next"
-        case .previousTrack: "Previous"
-        case .mute: "Mute"
-        case .sleepDisplay: "Sleep Display"
-        case .lockScreen: "Lock Screen"
-        case .screenshot: "Screenshot"
-        case .screenshotArea: "Screenshot Area"
-        case .screenshotTools: "Screenshot Tools"
-        case .missionControl: "Mission Control"
-        case .appWindows: "App Windows"
-        case .showDesktop: "Show Desktop"
-        case .raycast: "Raycast"
-        case .copy: "Copy"
-        case .paste: "Paste"
-        case .cut: "Cut"
-        case .undo: "Undo"
-        case .redo: "Redo"
-        case .selectAll: "Select All"
-        case .newTab: "New Tab"
-        case .closeTab: "Close Tab"
-        case .nextTab: "Next Tab"
-        case .reopenTab: "Reopen"
-        case .back: "Back"
-        case .forward: "Forward"
-        case .reload: "Reload"
-        case .minimize: "Minimize"
-        case .fullScreen: "Full Screen"
-        case .lastApp: "Switch to Last App"
+        case .playPause: ("Play/Pause", "playpause.fill", .music)
+        case .nextTrack: ("Next", "forward.fill", .music)
+        case .previousTrack: ("Previous", "backward.fill", .music)
+        case .mute: ("Mute", "speaker.slash.fill", .music)
+        case .sleepDisplay: ("Sleep Display", "moon.fill", .screen)
+        case .lockScreen: ("Lock Screen", "lock", .screen)
+        case .screenshot: ("Screenshot", "camera.viewfinder", .screen)
+        case .screenshotArea: ("Screenshot Area", "rectangle.dashed", .screen)
+        case .screenshotTools: ("Screenshot Tools", "dot.viewfinder", .screen)
+        case .missionControl: ("Mission Control", "rectangle.3.group", .mac)
+        case .appWindows: ("App Windows", "macwindow.on.rectangle", .mac)
+        case .showDesktop: ("Show Desktop", "menubar.dock.rectangle", .mac)
+        case .raycast: ("Raycast", "magnifyingglass", .mac)
+        case .copy: ("Copy", "square.on.square", .editing)
+        case .paste: ("Paste", "list.clipboard", .editing)
+        case .cut: ("Cut", "scissors", .editing)
+        case .undo: ("Undo", "arrow.uturn.backward", .editing)
+        case .redo: ("Redo", "arrow.uturn.forward", .editing)
+        case .selectAll: ("Select All", "checklist", .editing)
+        case .newTab: ("New Tab", "plus", .tabsAndWindows)
+        case .closeTab: ("Close Tab", "xmark", .tabsAndWindows)
+        case .nextTab: ("Next Tab", "rectangle.stack", .tabsAndWindows)
+        case .reopenTab: ("Reopen", "arrow.uturn.left", .tabsAndWindows)
+        case .back: ("Back", "chevron.left", .tabsAndWindows)
+        case .forward: ("Forward", "chevron.right", .tabsAndWindows)
+        case .reload: ("Reload", "arrow.clockwise", .tabsAndWindows)
+        case .minimize: ("Minimize", "minus", .tabsAndWindows)
+        case .fullScreen: ("Full Screen", "arrow.up.left.and.arrow.down.right", .tabsAndWindows)
+        case .lastApp: ("Switch to Last App", "arrow.left.arrow.right", .tabsAndWindows)
         }
     }
 
+    public var label: String { facts.label }
     /// SF Symbol name.
-    public var icon: String {
-        switch self {
-        case .playPause: "playpause.fill"
-        case .nextTrack: "forward.fill"
-        case .previousTrack: "backward.fill"
-        case .mute: "speaker.slash.fill"
-        case .sleepDisplay: "moon.fill"
-        case .lockScreen: "lock"
-        case .screenshot: "camera.viewfinder"
-        case .screenshotArea: "rectangle.dashed"
-        case .screenshotTools: "dot.viewfinder"
-        case .missionControl: "rectangle.3.group"
-        case .appWindows: "macwindow.on.rectangle"
-        case .showDesktop: "menubar.dock.rectangle"
-        case .raycast: "magnifyingglass"
-        case .copy: "square.on.square"
-        case .paste: "list.clipboard"
-        case .cut: "scissors"
-        case .undo: "arrow.uturn.backward"
-        case .redo: "arrow.uturn.forward"
-        case .selectAll: "checklist"
-        case .newTab: "plus"
-        case .closeTab: "xmark"
-        case .nextTab: "rectangle.stack"
-        case .reopenTab: "arrow.uturn.left"
-        case .back: "chevron.left"
-        case .forward: "chevron.right"
-        case .reload: "arrow.clockwise"
-        case .minimize: "minus"
-        case .fullScreen: "arrow.up.left.and.arrow.down.right"
-        case .lastApp: "arrow.left.arrow.right"
-        }
-    }
+    public var icon: String { facts.icon }
+    public var group: ActionGroup { facts.group }
 
     /// Whether the indicator would be in its picture.
     public var isScreenshot: Bool {
         switch self {
         case .screenshot, .screenshotArea, .screenshotTools: true
         default: false
-        }
-    }
-
-    public var group: ActionGroup {
-        switch self {
-        case .playPause, .nextTrack, .previousTrack, .mute: .music
-        case .sleepDisplay, .lockScreen, .screenshot, .screenshotArea, .screenshotTools: .screen
-        case .missionControl, .appWindows, .showDesktop, .raycast: .mac
-        case .copy, .paste, .cut, .undo, .redo, .selectAll: .editing
-        case .newTab, .closeTab, .nextTab, .reopenTab, .back, .forward, .reload, .minimize, .fullScreen, .lastApp:
-            .tabsAndWindows
         }
     }
 }
