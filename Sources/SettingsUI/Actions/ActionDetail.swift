@@ -9,6 +9,7 @@ struct ActionDetail: View {
     let current: Action?
     let choose: (Action) -> Void
 
+    @Environment(SettingsModel.self) private var model
     @State private var text = ""
 
     var body: some View {
@@ -31,7 +32,7 @@ struct ActionDetail: View {
             Button("Use Link", action: useLink)
                 .disabled(link == nil)
         case .app, .file, .folder:
-            Button("Choose…", action: chooseFile)
+            Button("Choose…") { model.ask(chooseFile) { choose(.open($0)) } }
         }
     }
 
@@ -48,7 +49,7 @@ struct ActionDetail: View {
     }
 
     /// An AppKit panel, because it delivers its result also when it closes the popover.
-    private func chooseFile() {
+    private func chooseFile() -> OpenTarget? {
         let panel = NSOpenPanel()
         panel.canChooseFiles = kind != .folder
         panel.canChooseDirectories = kind == .folder
@@ -56,9 +57,7 @@ struct ActionDetail: View {
             panel.allowedContentTypes = [.applicationBundle]
             panel.directoryURL = .applicationDirectory
         }
-        if panel.runModal() == .OK, let url = panel.url, let target = target(for: url) {
-            choose(.open(target))
-        }
+        return panel.runModal() == .OK ? panel.url.flatMap(target) : nil
     }
 
     private func target(for url: URL) -> OpenTarget? {

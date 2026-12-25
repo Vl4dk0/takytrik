@@ -172,6 +172,35 @@ func anEditOfAnOutdatedConfigIsRefused(appsByHand: [AppLayout]) throws {
     }
 }
 
+@Test(arguments: [[], [AppLayout(app: own, layout: Layout(buttons: [mute]))]])
+func anAnswerAboutAnOutdatedConfigIsRefused(appsByHand: [AppLayout]) throws {
+    try withModel { model in
+        model.app = own
+        var byHand = model.config
+        byHand.apps = appsByHand
+
+        model.ask {
+            try? byHand.fileData().write(to: model.file.url)
+            // The model hears of the change while the question is open.
+            try? model.file.replace(model.config, with: model.config)
+            return Action.named(.undo)
+        } then: { action in
+            model.changeButton(2, "Action") { $0.action = action }
+        }
+        #expect(model.config == byHand)
+        let saved = try model.savedConfig()
+        #expect(saved == byHand)
+        #expect(model.notice?.offersUndo == false)
+
+        model.ask {
+            Action.named(.undo)
+        } then: { action in
+            model.addButton(action)
+        }
+        #expect(model.config.resolved(for: model.app).buttons.last?.action == .named(.undo))
+    }
+}
+
 @Test func aBrokenFileIsReadOnlyAndTeachingSaysWhy() throws {
     try withModel { model in
         let samples = try #require(model.config.shapes["Circle"]).samples

@@ -40,6 +40,8 @@ public final class ConfigFile {
 
     /// The file does not hold the config that was to be replaced.
     public struct ChangedOutside: LocalizedError {
+        public init() {}
+
         public var errorDescription: String? {
             "The config file was changed outside this window, so it stays as it is."
         }

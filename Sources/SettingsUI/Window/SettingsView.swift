@@ -38,6 +38,7 @@ public struct SettingsView: View {
         }
         .frame(minWidth: 940, minHeight: 620)
         .environment(recorder)
+        .environment(model)
         .alert("The config was not saved", isPresented: $model.failure.isPresent) {
         } message: {
             Text(model.failure ?? "")

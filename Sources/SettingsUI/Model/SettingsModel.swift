@@ -57,6 +57,18 @@ public final class SettingsModel {
         }
     }
 
+    /// Asks the user something, such as in a file panel, and passes on the answer. The config can change while the
+    /// question is open. The answer then belongs to a part that may be gone or be another one, so it is refused.
+    func ask<Answer>(_ question: () -> Answer?, then use: (Answer) -> Void) {
+        let asked = config
+        guard let answer = question() else { return }
+        if config == asked {
+            use(answer)
+        } else {
+            report { throw ConfigFile.ChangedOutside() }
+        }
+    }
+
     /// Throws when the shape was not saved, so that the caller keeps the samples.
     func teach(_ name: String, _ samples: [Stroke]) throws {
         notice = nil
