@@ -135,15 +135,10 @@ public actor SystemActionRunner: ActionRunner {
         }
     }
 
-    /// Posts a plan for the modifiers that are down, and presses those it lifted again if a hand still holds them.
+    /// Posts a plan for the modifiers that are down.
     private func post(_ plan: ([HoldKey]) -> KeyPlan) {
         let held = EventPoster.heldModifiers().filter { $0 != switcher.ownKey }
-        let heldKeys = Set(held)
-        keys.beginUse(of: heldKeys)
-        let plan = plan(held)
-        EventPoster.post(plan.events)
-        EventPoster.post(plan.restoring(down: keys.areDown(heldKeys), of: held))
-        keys.endUse(of: heldKeys)
+        keys.carryOut(plan, holding: held, post: EventPoster.post)
     }
 
     private func type(_ stroke: KeyStroke) async {

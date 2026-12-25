@@ -33,33 +33,39 @@ func aReleaseDuringAnActionNeverLeavesTheKeyDown(chord: Chord, held: HoldKey) {
             (release...stepCount + 1).map { (report, $0) }
         }) {
             let isDown = Mutex(true)
+            let keys = PhysicalKeys { lifted, _ in if lifted.contains(held) { isDown.withLock { $0 = false } } }
+            keys.tapSaw(held, isDown: true)
+            keys.hardwareSaw(held, isDown: true)
+            var step = 0
+            func pause() {
+                if step == release { isDown.withLock { $0 = false } }
+                if step == report { keys.hardwareSaw(held, isDown: false) }
+                if step == tapReport { keys.tapSaw(held, isDown: false) }
+                step += 1
+            }
             func post(_ events: [KeyEvent]) {
                 for case .modifier(held.keyCode, let flags) in events { isDown.withLock { $0 = !flags.isEmpty } }
                 for case .key(_, _, let flags) in events where flags.contains(held.flags) {
                     isDown.withLock { $0 = true }
                 }
             }
-            let keys = PhysicalKeys { lifted, _ in if lifted.contains(held) { isDown.withLock { $0 = false } } }
-            keys.tapSaw(held, isDown: true)
-            keys.hardwareSaw(held, isDown: true)
-            func pause(_ step: Int) {
-                if step == release { isDown.withLock { $0 = false } }
-                if step == report { keys.hardwareSaw(held, isDown: false) }
-                if step == tapReport { keys.tapSaw(held, isDown: false) }
-            }
 
-            pause(0)
-            keys.beginUse(of: [held])
-            pause(1)
-            let plan = KeyPlan.chord(chord, holding: [held])
-            post(plan.events)
-            pause(2)
-            let down = keys.areDown([held])
-            pause(3)
-            post(plan.restoring(down: down, of: [held]))
-            pause(4)
-            keys.endUse(of: [held])
-            pause(5)
+            pause()
+            keys.carryOut(
+                {
+                    pause()
+                    return KeyPlan.chord(chord, holding: $0)
+                },
+                holding: [held],
+                post: { events in
+                    // The second call restores the key, so the hand also moves between the check and the events.
+                    if step == 3 { pause() }
+                    post(events)
+                    pause()
+                }
+            )
+            pause()
+            #expect(step == stepCount + 1)
             #expect(!isDown.withLock { $0 }, "released at \(release), reported at \(report) and \(tapReport)")
         }
     }

@@ -109,6 +109,18 @@ struct KeyPlan: Equatable, Sendable {
     }
 }
 
+extension PhysicalKeys {
+    /// Posts a plan for the held keys, and presses those it lifted again if a hand still holds them.
+    func carryOut(_ plan: ([HoldKey]) -> KeyPlan, holding held: [HoldKey], post: ([KeyEvent]) -> Void) {
+        let heldKeys = Set(held)
+        beginUse(of: heldKeys)
+        let plan = plan(held)
+        post(plan.events)
+        post(plan.restoring(down: areDown(heldKeys), of: held))
+        endUse(of: heldKeys)
+    }
+}
+
 /// The Command+Tab switcher, which stays open while Command is down.
 struct AppSwitcher {
     private var isOpen = false
