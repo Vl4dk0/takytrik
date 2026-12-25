@@ -9,17 +9,10 @@ public final class SettingsModel {
         case pad, shapes, general
     }
 
-    /// The part of the pad that the inspector edits.
-    enum Part: Hashable {
-        /// Position in the row, from the left.
-        case button(Int)
-        case slider(PadModel.Edge)
-        case shapes
-    }
-
     let file: ConfigFile
     var tab = Tab.pad
-    var part: Part?
+    /// The part of the pad that the inspector edits.
+    var selection: PadGeometry.Zone?
     /// Why the last write failed.
     var failure: String?
     var notice: Notice?
@@ -37,7 +30,7 @@ public final class SettingsModel {
         get { config.apps.contains { $0.app == chosenApp } ? chosenApp : nil }
         set {
             chosenApp = newValue
-            part = nil
+            selection = nil
         }
     }
 
@@ -56,7 +49,7 @@ public final class SettingsModel {
         _ change: (inout Config) -> Void
     ) {
         self.notice = nil
-        let place = Edit.Place(tab: tab, app: app, part: part)
+        let place = Edit.Place(tab: tab, app: app, selection: selection)
         var before = config
         let isSaved = attempt {
             try file.edit { config in
@@ -73,7 +66,7 @@ public final class SettingsModel {
         guard let edit = undoableEdit, replace(edit.after, with: edit.before) else { return }
         history.stepBack()
         show(edit.place)
-        part = edit.place.part
+        selection = edit.place.selection
     }
 
     func redo() {

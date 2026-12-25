@@ -30,7 +30,7 @@ struct PadCanvas: View {
                             isDragged: isDragged
                         ) {
                             isFocused = true
-                            model.select(zone)
+                            model.selection = zone
                         }
                         .frame(width: frame.width, height: frame.height)
                         .shadow(color: .black.opacity(isDragged ? 0.5 : 0), radius: 8, y: 3)
@@ -54,7 +54,7 @@ struct PadCanvas: View {
         .modifier(KeyboardFocusRing(outline: PadRim(), isFocused: $isFocused))
         .onMoveCommand { moveSelection($0, in: layout) }
         .onDeleteCommand(perform: model.removeSelection)
-        .onExitCommand { model.part = nil }
+        .onExitCommand { model.selection = nil }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pad")
     }
@@ -84,7 +84,7 @@ struct PadCanvas: View {
                 guard case .button(let source) = zone, let frame = drawing.frame(of: zone) else { return }
                 if drag == nil {
                     isFocused = true
-                    model.select(zone)
+                    model.selection = zone
                 }
                 // The other buttons count in their own places, so a preview that moves them cannot change the target.
                 let centre = frame.midX + value.translation.width
@@ -102,9 +102,10 @@ struct PadCanvas: View {
     private func moveSelection(_ direction: MoveCommandDirection, in layout: ResolvedLayout) {
         let zones = drawing(of: layout, in: PadView.builtInSize).zones
         let step = direction == .right || direction == .down ? 1 : -1
-        guard let current = model.selectedZone.flatMap(zones.firstIndex) else {
-            return model.select(step > 0 ? zones[0] : zones[zones.count - 1])
+        guard let current = model.selection.flatMap(zones.firstIndex) else {
+            model.selection = step > 0 ? zones.first : zones.last
+            return
         }
-        model.select(zones[min(max(current + step, 0), zones.count - 1)])
+        model.selection = zones[min(max(current + step, 0), zones.count - 1)]
     }
 }

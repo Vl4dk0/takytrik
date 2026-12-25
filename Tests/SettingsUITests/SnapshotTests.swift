@@ -38,25 +38,25 @@ private func snapshot(
         try snapshot(SettingsView(model: model, teacher: teacher, recorder: KeyRecorder()), name, size: size)
     }
 
-    model.part = .button(1)
+    model.selection = .button(1)
     try window("everything-button")
     model.app = "com.google.Chrome"
-    model.part = .slider(.left)
+    model.selection = .slider(.left)
     try window("chrome-slider")
     model.app = "com.apple.finder"
-    model.part = .shapes
+    model.selection = .middle
     try window("finder-shapes")
     model.edit { $0.addApp("com.apple.Preview") }
     model.app = "com.apple.Preview"
     try window("inherits-all")
-    model.part = .button(0)
+    model.selection = .button(0)
     try window("inherited-button")
 
     let claude = "com.anthropic.claudefordesktop"
     model.edit { $0.updateRow(for: claude) { $0 = Array($0.prefix(4)) } }
     model.app = claude
     try window("claude")
-    model.part = .button(3)
+    model.selection = .button(3)
     try window("claude-button")
     try window("smallest", size: CGSize(width: 940, height: 620))
     model.removeButton(3)

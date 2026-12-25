@@ -5,7 +5,7 @@ struct Edit {
     struct Place: Hashable {
         let tab: SettingsModel.Tab
         let app: String?
-        let part: SettingsModel.Part?
+        let selection: PadGeometry.Zone?
     }
 
     let name: String

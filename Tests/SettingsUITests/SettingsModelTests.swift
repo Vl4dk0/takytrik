@@ -46,7 +46,7 @@ extension SettingsModel {
 @Test func removingAButtonOfAnInheritedRowTakesOnlyThatButton() throws {
     try withModel { model in
         model.app = inheriting
-        model.part = .button(1)
+        model.selection = .button(1)
         model.removeSelection()
         #expect(model.config.layout(for: inheriting) == Layout(buttons: [copy, mute]))
         #expect(model.config.everything.buttons == [copy, paste, mute])
@@ -56,7 +56,7 @@ extension SettingsModel {
 @Test func removingAButtonOfAnOwnRowTakesOnlyThatButton() throws {
     try withModel { model in
         model.app = own
-        model.part = .button(1)
+        model.selection = .button(1)
         model.removeSelection()
         #expect(model.config.layout(for: own) == Layout(buttons: [mute, paste], left: .set(.named(.scroll))))
     }
@@ -82,7 +82,7 @@ extension SettingsModel {
     try withModel { model in
         let start = model.config
         model.app = own
-        model.part = .button(1)
+        model.selection = .button(1)
         for label in ["C", "Co", "Cop"] {
             model.changeButton(1, "Label", isTyping: true) { $0.customLabel = label }
         }

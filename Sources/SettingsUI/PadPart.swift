@@ -19,7 +19,7 @@ struct PadPart: View {
     @State private var isHovered = false
 
     var body: some View {
-        let isSelected = model.selectedZone == zone
+        let isSelected = model.selection == zone
         ZStack {
             PadZone(layout: layout, zone: zone, drawing: drawing, frame: frame, isHighlighted: isSelected)
             if zone == .middle {
