@@ -85,8 +85,7 @@ final class PadSession {
     private func followConfig() async {
         for await config in Observations({ [file] in file.config }) {
             monitor.setLayout(frontLayout)
-            indicator.style = config.indicator
-            indicator.padDelay = .milliseconds(config.padDelay)
+            indicator.setStyle(config.indicator, padDelay: .milliseconds(config.padDelay))
         }
     }
 

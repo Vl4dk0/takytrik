@@ -1,10 +1,11 @@
 import Observation
-import PadModel
 
-/// What the content of the panel draws.
+/// Lets the content of the panel follow the state.
 @Observable
 final class IndicatorModel {
-    var style = IndicatorStyle.pad
-    var state = IndicatorState()
-    var isVisible = false
+    var state: IndicatorState
+
+    init(state: IndicatorState) {
+        self.state = state
+    }
 }

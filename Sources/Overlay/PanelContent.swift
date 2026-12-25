@@ -7,8 +7,8 @@ struct PanelContent: View {
     var body: some View {
         // Glass cannot sample other glass, so the card and the pill under it share a container.
         GlassEffectContainer(spacing: 0) {
-            if model.isVisible {
-                IndicatorView(style: model.style, state: model.state)
+            if model.state.presence == .visible {
+                IndicatorView(state: model.state)
             }
         }
         .padding(32)

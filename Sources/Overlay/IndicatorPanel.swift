@@ -3,69 +3,49 @@ import PadModel
 import SwiftUI
 
 /// The floating panel that shows what the pad does. It stays on the screen that has the cursor when the pad opens.
-public final class IndicatorPanel: PadIndicator {
-    public var style: IndicatorStyle
-    /// How long the key is held, without a use of the pad, before the whole pad appears.
-    public var padDelay: Duration
-
-    private let model = IndicatorModel()
+/// `IndicatorState` decides what is on it and when.
+public final class IndicatorPanel {
+    private let model: IndicatorModel
     private var panel: ClickThroughPanel?
-    private var fade: Task<Void, Never>?
-    private var delayedAppearance: Task<Void, Never>?
+    private var timer: Task<Void, Never>?
 
     public init(style: IndicatorStyle, padDelay: Duration) {
-        self.style = style
-        self.padDelay = padDelay
+        model = IndicatorModel(state: IndicatorState(style: style, padDelay: padDelay))
     }
 
+    /// Counts from the next hold on.
+    public func setStyle(_ style: IndicatorStyle, padDelay: Duration) {
+        model.state.chosenStyle = style
+        model.state.padDelay = padDelay
+    }
+
+    /// `level` is the result of `ActionRunner.perform` for the same event.
     public func show(_ event: PadEvent, level: Double?) {
-        // The pill of the action that changed the layout stays for its time.
-        if case .layoutChanged = event {
-            _ = model.state.apply(event, level: nil)
-            return
-        }
-        fade?.cancel()
-        let linger = model.state.apply(event, level: level)
-        switch event {
-        case .opened: open()
-        case .closed:
-            delayedAppearance?.cancel()
-            model.isVisible = false
-            panel?.orderOut(nil)
-        case .buttonTouched, .sliderBegan, .strokeBegan:
-            delayedAppearance?.cancel()
-            appear()
-        case .cancelled:
-            // The whole pad stays for the next finger; a pill has nothing left to show.
-            model.isVisible = model.style == .pad
-        default:
-            model.isVisible = true
-        }
-        if let linger { fadeOut(after: linger) }
+        update { $0.apply(event, level: level) }
     }
 
     /// Returns when the indicator is gone from the screen. It comes back with the next finger.
     public func hide() async {
-        delayedAppearance?.cancel()
-        fade?.cancel()
-        model.state.mark = nil
-        model.isVisible = false
-        panel?.orderOut(nil)
+        update { $0.hide() }
         CATransaction.flush()
         // The screen changes only with its next frames.
         try? await Task.sleep(for: .milliseconds(50))
     }
 
-    private func appear() {
-        if model.style != .none { panel?.orderFrontRegardless() }
-        model.isVisible = true
+    private func update(_ change: (inout IndicatorState) -> Void) {
+        let (presence, wait) = (model.state.presence, model.state.wait)
+        change(&model.state)
+        switch (presence, model.state.presence) {
+        case (.gone, .empty): open()
+        case (.gone, .visible), (.empty, .visible): panel?.orderFrontRegardless()
+        case (.empty, .gone), (.visible, .gone): panel?.orderOut(nil)
+        case (.visible, .empty), (.gone, .gone), (.empty, .empty), (.visible, .visible): break
+        }
+        // A finger lands between two equal waits, and that ends the first one.
+        if wait != model.state.wait { restartTimer() }
     }
 
     private func open() {
-        delayedAppearance?.cancel()
-        model.style = style
-        model.isVisible = false
-        guard style != .none else { return }
         let panel = panel ?? ClickThroughPanel(content: PanelContent(model: model))
         self.panel = panel
         let mouse = NSEvent.mouseLocation
@@ -74,25 +54,16 @@ public final class IndicatorPanel: PadIndicator {
             panel.setFrameOrigin(CGPoint(x: area.maxX - panel.frame.width, y: area.minY))
         }
         panel.orderFrontRegardless()
-        guard style == .pad else { return }
-        delayedAppearance = Task {
-            try? await Task.sleep(for: padDelay)
-            guard !Task.isCancelled else { return }
-            appear()
-        }
     }
 
-    /// The whole pad stays until the key is released and only loses its mark.
-    private func fadeOut(after linger: Duration) {
-        fade = Task { [model] in
-            try? await Task.sleep(for: linger)
+    private func restartTimer() {
+        timer?.cancel()
+        guard let wait = model.state.wait else { return }
+        timer = Task {
+            try? await Task.sleep(for: wait.duration)
             guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) {
-                if model.style == .pad {
-                    model.state.mark = nil
-                } else {
-                    model.isVisible = false
-                }
+            withAnimation(wait.end == .fade ? .easeOut(duration: 0.25) : nil) {
+                update { $0.endWait() }
             }
         }
     }
