@@ -22,6 +22,7 @@ struct PadIndicatorView: View {
 
             if case .stroke(_, let result?) = state.mark {
                 ShapePill(result: result)
+                    .frame(maxWidth: 420)
             }
         }
     }

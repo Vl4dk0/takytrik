@@ -16,9 +16,9 @@ struct SmallIndicator: View {
             SliderPill(slider: slider, level: level)
         case .stroke(let points, let result):
             if result != nil || zip(points, points.dropFirst()).reduce(0, { $0 + distance($1) }) >= Self.drawingStarts {
-                VStack(spacing: 10) {
+                VStack(alignment: .trailing, spacing: 10) {
                     ShapeCard(points: points, pad: state.pad)
-                    if let result { ShapePill(result: result) }
+                    if let result { ShapePill(result: result).frame(maxWidth: 420, alignment: .trailing) }
                 }
             }
         case nil:

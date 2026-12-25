@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The indicator at the bottom of the clear panel.
+/// The indicator in the bottom right corner of the clear panel. The padding leaves room for the shadow of the glass.
 struct PanelContent: View {
     let model: IndicatorModel
 
@@ -12,6 +12,6 @@ struct PanelContent: View {
             }
         }
         .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 }

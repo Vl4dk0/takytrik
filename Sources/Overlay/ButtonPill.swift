@@ -21,6 +21,6 @@ struct ButtonPill: View {
         .padding(.trailing, 20)
         .frame(height: 50)
         .modifier(IndicatorSurface(cornerRadius: 25))
-        .frame(maxWidth: 360)
+        .frame(maxWidth: 360, alignment: .trailing)
     }
 }

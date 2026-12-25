@@ -35,6 +35,5 @@ struct ShapePill: View {
         .padding(.horizontal, 12)
         .frame(height: 36)
         .modifier(IndicatorSurface(cornerRadius: 18))
-        .frame(maxWidth: 420)
     }
 }
