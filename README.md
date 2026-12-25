@@ -8,9 +8,9 @@ Slide an edge for brightness, tap a button for a new tab, draw a circle for a sc
 
 ![Drawings of a slide, a tap and a circle](docs/images/uses.png)
 
-Each app can have its own pad.
+Each app can have its own layout.
 
-![The pad editor in Settings](docs/images/settings-pad.png)
+![Settings, with a row of apps that have their own layouts](docs/images/settings-pad.png)
 
 You can teach it your own shapes.
 
