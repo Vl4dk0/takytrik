@@ -8,11 +8,14 @@ struct TakytrikApp: App {
     var body: some Scene {
         let session = delegate.session
         let isWorking = session.input == .running && session.file.error == nil
-        MenuBarExtra(
-            "takytrik",
-            systemImage: isWorking ? "rectangle.and.hand.point.up.left" : "exclamationmark.triangle"
-        ) {
+        MenuBarExtra {
             MenuContent(session: session, showPermissionWindow: delegate.showPermissionWindow)
+        } label: {
+            Label {
+                Text("takytrik")
+            } icon: {
+                isWorking ? Image(.menuBar) : Image(systemName: "exclamationmark.triangle")
+            }
         }
         Window("takytrik", id: MenuContent.settingsWindow) {
             SettingsView(model: delegate.settings, teacher: session.teacher, recorder: session.recorder)
