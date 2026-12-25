@@ -51,7 +51,7 @@ final class Trackpads: Sendable {
         queue.async { [self] in
             pendingRestart?.cancel()
             if let notifications {
-                notifications.iterators.forEach { IOObjectRelease($0) }
+                for iterator in notifications.iterators { IOObjectRelease(iterator) }
                 IONotificationPortDestroy(notifications.port)
             }
             notifications = nil
