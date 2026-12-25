@@ -14,9 +14,14 @@ public struct ResolvedLayout: Sendable, Hashable {
 }
 
 extension Config {
+    /// The layout as the file has it. `nil` is Everything, and so is an app without a layout.
+    public func layout(for bundleID: String?) -> Layout {
+        apps.first { $0.app == bundleID }?.layout ?? everything
+    }
+
     /// The layout for the app in front. An app without a layout gets Everything.
     public func resolved(for bundleID: String?) -> ResolvedLayout {
-        let layout = apps.first { $0.app == bundleID }?.layout ?? everything
+        let layout = layout(for: bundleID)
         var sliders: [Edge: Slider] = [:]
         for edge in Edge.allCases {
             sliders[edge] = layout[edge].resolved(over: everything[edge])
@@ -25,12 +30,29 @@ extension Config {
             buttons: layout.buttons ?? everything.buttons ?? [],
             sliders: sliders,
             shapes: shapes.sorted { $0.key < $1.key }.map { name, shape in
-                ResolvedShape(
-                    name: name,
-                    samples: shape.samples,
-                    action: layout[shape: name].resolved(over: everything[shape: name])
-                )
+                ResolvedShape(name: name, samples: shape.samples, action: action(ofShape: name, for: bundleID))
             }
         )
+    }
+
+    /// What a shape does in a layout. `nil` when it does nothing there.
+    public func action(ofShape name: String, for bundleID: String?) -> Action? {
+        layout(for: bundleID)[shape: name].resolved(over: everything[shape: name])
+    }
+
+    /// Whether the layout of an app takes the action of a shape from Everything.
+    public func inheritsShape(_ name: String, for bundleID: String?) -> Bool {
+        bundleID != nil && layout(for: bundleID)[shape: name] == .inherit
+    }
+
+    /// The parts of the pad that the layout of an app takes from Everything. The middle is one when all shapes are.
+    public func inheritedZones(for bundleID: String?) -> Set<PadGeometry.Zone> {
+        guard bundleID != nil else { return [] }
+        let own = layout(for: bundleID)
+        let resolved = resolved(for: bundleID)
+        var zones = Set(resolved.sliders.keys.filter { own[$0] == .inherit }.map(PadGeometry.Zone.slider))
+        if own.buttons == nil { zones.formUnion(resolved.buttons.indices.map(PadGeometry.Zone.button)) }
+        if shapes.keys.allSatisfy({ inheritsShape($0, for: bundleID) }) { zones.insert(.middle) }
+        return zones
     }
 }

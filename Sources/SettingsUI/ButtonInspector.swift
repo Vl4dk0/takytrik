@@ -9,7 +9,7 @@ struct ButtonInspector: View {
     var body: some View {
         let app = model.app.map(AppInfo.init)
         let button = row[index]
-        let isInherited = app != nil && model.config.layout(for: model.app).buttons == nil
+        let isInherited = model.config.inheritedZones(for: model.app).contains(.button(index))
         Section("\(button.label), button \(index + 1) of \(row.count)") {
             if isInherited, let app { InheritedRow(app: app.name, copied: "these buttons") }
             LabeledContent("Action") {
@@ -61,7 +61,7 @@ struct ButtonInspector: View {
             UseEverythingSection(
                 title: "Use the Buttons of Everything",
                 consequence: "Replaces the whole row of \(app.name) (\(names(row))) with "
-                    + "\(names(model.config.row(for: nil))).",
+                    + "\(names(model.config.resolved(for: nil).buttons)).",
                 action: model.useButtonsOfEverything
             )
         }

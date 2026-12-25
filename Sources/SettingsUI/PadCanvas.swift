@@ -12,7 +12,7 @@ struct PadCanvas: View {
 
     var body: some View {
         let layout = model.config.resolved(for: model.app)
-        let inherited = model.inheritedZones
+        let inherited = model.config.inheritedZones(for: model.app)
         GeometryReader { proxy in
             let drawing = drawing(of: layout, in: proxy.size)
             let preview = self.drawing(of: arranged(layout), in: proxy.size)

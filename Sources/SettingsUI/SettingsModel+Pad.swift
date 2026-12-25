@@ -22,7 +22,7 @@ extension SettingsModel {
 
     func addButton(_ action: Action) {
         let app = app
-        let index = config.row(for: app).count
+        let index = config.resolved(for: app).buttons.count
         edit("Add \(action.label)") { $0.updateRow(for: app) { $0.append(PadButton(action)) } }
         part = .button(index)
     }
@@ -35,7 +35,7 @@ extension SettingsModel {
 
     func moveButton(from source: Int, to target: Int) {
         let app = app
-        edit("Move \(config.row(for: app)[source].label)") {
+        edit("Move \(config.resolved(for: app).buttons[source].label)") {
             $0.updateRow(for: app) { $0.move(from: source, to: target) }
         }
         part = .button(target)
@@ -43,7 +43,7 @@ extension SettingsModel {
 
     func removeButton(_ index: Int) {
         let app = app
-        let label = config.row(for: app)[index].label
+        let label = config.resolved(for: app).buttons[index].label
         edit("Remove \(label)", notice: "Removed \(label).") { $0.updateRow(for: app) { $0.remove(at: index) } }
         part = nil
     }
@@ -66,7 +66,7 @@ extension SettingsModel {
     /// Removes the selected button or slider. The drawing area always stays.
     func removeSelection() {
         switch part {
-        case .button(let index) where index < config.row(for: app).count: removeButton(index)
+        case .button(let index) where index < config.resolved(for: app).buttons.count: removeButton(index)
         case .slider(let edge) where config.resolved(for: app).sliders[edge] != nil: removeSlider(edge)
         default: break
         }
@@ -90,17 +90,6 @@ extension SettingsModel {
 
     func removeApp(_ app: AppInfo) {
         edit("Remove \(app.name)", notice: "Removed the layout of \(app.name).") { $0.removeApp(app.id) }
-    }
-
-    /// The drawn parts that the layout of an app takes from Everything.
-    var inheritedZones: Set<PadGeometry.Zone> {
-        guard let app else { return [] }
-        let own = config.layout(for: app)
-        let layout = config.resolved(for: app)
-        var zones = Set(layout.sliders.keys.filter { own[$0] == .inherit }.map(PadGeometry.Zone.slider))
-        if own.buttons == nil { zones.formUnion(layout.buttons.indices.map(PadGeometry.Zone.button)) }
-        if layout.shapes.allSatisfy({ own[shape: $0.name] == .inherit }) { zones.insert(.middle) }
-        return zones
     }
 }
 

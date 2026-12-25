@@ -8,7 +8,7 @@ struct SliderInspector: View {
 
     var body: some View {
         let app = model.app.map(AppInfo.init)
-        let isInherited = app != nil && model.config.layout(for: model.app)[edge] == .inherit
+        let isInherited = model.config.inheritedZones(for: model.app).contains(.slider(edge))
         Section(edge.title) {
             if isInherited, let app { InheritedRow(app: app.name, copied: "this slider") }
             Picker(
@@ -40,6 +40,6 @@ struct SliderInspector: View {
     }
 
     private var sliderOfEverything: String {
-        if case .set(let slider) = model.config.everything[edge] { slider.label } else { "no slider" }
+        model.config.resolved(for: nil).sliders[edge]?.label ?? "no slider"
     }
 }

@@ -9,17 +9,17 @@ struct ShapeActionField: View {
     let app: String?
 
     var body: some View {
-        let layout = model.config.resolved(for: app)
-        ActionField(action: layout.shapes.first { $0.name == shape }?.action, options: options) { set($0) }
+        ActionField(action: action, options: options) { set($0) }
     }
 
+    private var action: Action? { model.config.action(ofShape: shape, for: app) }
+
     private var options: [ActionOption] {
-        let own = model.config.layout(for: app)[shape: shape]
-        let isInherited = app != nil && own == .inherit
-        let isOff = if case .set = own { false } else { !isInherited }
+        let isInherited = model.config.inheritsShape(shape, for: app)
+        let isOff = action == nil && !isInherited
         var options = [ActionOption(label: "No Action", icon: "nosign", isCurrent: isOff) { set(nil) }]
         if app != nil {
-            let base = model.config.resolved(for: nil).shapes.first { $0.name == shape }?.action
+            let base = model.config.action(ofShape: shape, for: nil)
             options.append(
                 ActionOption(
                     label: "Same as Everything (\(base?.label ?? "No Action"))",

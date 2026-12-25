@@ -24,7 +24,7 @@ struct OriginCaption: View {
     }
 
     private var names: [String] {
-        let zones = model.inheritedZones
+        let zones = model.config.inheritedZones(for: model.app)
         var names: [String] = []
         if zones.contains(.button(0)) { names.append("buttons") }
         names += PadModel.Edge.allCases.filter { zones.contains(.slider($0)) }.map { $0.title.lowercased() }

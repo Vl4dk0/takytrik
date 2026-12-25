@@ -34,9 +34,7 @@ private func withModel(_ body: (SettingsModel) throws -> Void) throws {
 }
 
 extension Config {
-    fileprivate func circle(in app: String?) -> Action? {
-        resolved(for: app).shapes.first { $0.name == "Circle" }?.action
-    }
+    fileprivate func circle(in app: String?) -> Action? { action(ofShape: "Circle", for: app) }
 }
 
 extension SettingsModel {
