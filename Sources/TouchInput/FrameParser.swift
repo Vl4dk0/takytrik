@@ -1,7 +1,9 @@
 import CoreGraphics
 import PadModel
 
-/// Reads the private 96-byte `MTTouch` records by byte offset. Field positions: `plan/research/touch.md`.
+/// Reads the private 96-byte `MTTouch` records of the MultitouchSupport framework by byte offset.
+///
+/// Apple does not document them. OpenMultitouchSupport and Karabiner-Elements read the same fields.
 struct FrameParser {
     struct Malformed: Error, Equatable {
         let reason: String
