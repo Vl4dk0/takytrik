@@ -38,7 +38,7 @@ final class PadSession {
         let keys = PhysicalKeys(lift: SystemActionRunner.lift)
         monitor = TouchMonitor(engine: PadGestureEngine(layout: config.resolved(for: nil)), key: config.key, keys: keys)
         runner = SystemActionRunner(keys: keys)
-        indicator = IndicatorPanel(style: config.indicator)
+        indicator = IndicatorPanel(style: config.indicator, padDelay: .milliseconds(config.padDelay))
     }
 
     func start() {
@@ -110,6 +110,7 @@ final class PadSession {
         for await config in Observations({ [file] in file.config }) {
             monitor.setLayout(frontLayout)
             indicator.style = config.indicator
+            indicator.padDelay = .milliseconds(config.padDelay)
         }
     }
 

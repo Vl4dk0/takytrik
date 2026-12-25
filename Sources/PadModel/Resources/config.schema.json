@@ -40,6 +40,13 @@
       ],
       "description": "What the screen shows while the pad is in use."
     },
+    "padDelay": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5000,
+      "default": 600,
+      "description": "Milliseconds the key is held before the whole pad appears, when the indicator is pad. A touch of a control shows it at once. 0 is at once."
+    },
     "shapes": {
       "type": "object",
       "description": "Taught shapes by name.",

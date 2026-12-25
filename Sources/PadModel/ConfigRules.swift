@@ -14,6 +14,13 @@ extension Config {
             }
         }
 
+        if !Self.padDelayRange.contains(padDelay) {
+            let range = Self.padDelayRange
+            problems.append(
+                ConfigProblem(path: "padDelay", message: "must be from \(range.lowerBound) to \(range.upperBound)")
+            )
+        }
+
         for (name, shape) in shapes.sorted(by: { $0.key < $1.key }) where shape.samples.count < Shape.minSampleCount {
             problems.append(
                 ConfigProblem(

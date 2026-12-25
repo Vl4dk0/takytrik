@@ -32,6 +32,14 @@ struct GeneralTab: View {
                     }
                 }
                 .disabled(model.isReadOnly)
+                if model.config.indicator == .pad {
+                    LabeledContent("Show after holding the key") {
+                        Stepper(
+                            "\(model.config.padDelay) ms", value: padDelay,
+                            in: Config.padDelayRange, step: 50)
+                    }
+                    .disabled(model.isReadOnly)
+                }
                 Toggle(
                     "Open at login",
                     isOn: Binding {
@@ -80,6 +88,14 @@ struct GeneralTab: View {
             model.config.indicator
         } set: { style in
             model.edit("Change Indicator") { $0.indicator = style }
+        }
+    }
+
+    private var padDelay: Binding<Int> {
+        Binding {
+            model.config.padDelay
+        } set: { delay in
+            model.edit("Change Delay") { $0.padDelay = delay }
         }
     }
 

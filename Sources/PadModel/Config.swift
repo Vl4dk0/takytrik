@@ -5,6 +5,8 @@ public struct Config: Sendable, Hashable {
     /// Keys that open the pad when all of them are held together.
     public var key: Set<PadKey>
     public var indicator: IndicatorStyle
+    /// Milliseconds the key is held, without a use of the pad, before the whole pad appears.
+    public var padDelay: Int
     /// Taught shapes by name.
     public var shapes: [String: Shape]
     public var everything: Layout
@@ -14,12 +16,14 @@ public struct Config: Sendable, Hashable {
     public init(
         key: Set<PadKey> = [.command],
         indicator: IndicatorStyle = .pad,
+        padDelay: Int = Config.defaultPadDelay,
         shapes: [String: Shape] = [:],
         everything: Layout = Layout(),
         apps: [AppLayout] = []
     ) {
         self.key = key
         self.indicator = indicator
+        self.padDelay = padDelay
         self.shapes = shapes
         self.everything = everything
         self.apps = apps
@@ -27,6 +31,9 @@ public struct Config: Sendable, Hashable {
 }
 
 extension Config {
+    public static let defaultPadDelay = 600
+    public static let padDelayRange = 0...5000
+
     /// Reads and checks a config file.
     public init(data: Data) throws(ConfigError) {
         do {
@@ -52,7 +59,7 @@ extension Config: Codable {
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
         case schema = "$schema"
-        case version, key, indicator, shapes, everything, apps
+        case version, key, indicator, padDelay, shapes, everything, apps
     }
 
     public init(from decoder: any Decoder) throws {
@@ -67,6 +74,7 @@ extension Config: Codable {
         }
         key = try container.decode(Set<PadKey>.self, forKey: .key)
         indicator = try container.decode(IndicatorStyle.self, forKey: .indicator)
+        padDelay = try container.decodeIfPresent(Int.self, forKey: .padDelay) ?? Self.defaultPadDelay
         shapes = try container.decodeIfPresent([String: Shape].self, forKey: .shapes) ?? [:]
         everything = try container.decode(Layout.self, forKey: .everything)
         apps = try container.decodeIfPresent([AppLayout].self, forKey: .apps) ?? []
@@ -78,6 +86,7 @@ extension Config: Codable {
         try container.encode(Self.version, forKey: .version)
         try container.encode(PadKey.allCases.filter(key.contains), forKey: .key)
         try container.encode(indicator, forKey: .indicator)
+        try container.encode(padDelay, forKey: .padDelay)
         try container.encode(shapes, forKey: .shapes)
         try container.encode(everything, forKey: .everything)
         try container.encode(apps, forKey: .apps)

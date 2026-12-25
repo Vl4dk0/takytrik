@@ -32,7 +32,7 @@ After an update, macOS may ask for the permission again. If the switch is on and
 
 ## First use
 
-Hold either ⌘ and put one finger on the trackpad. The whole pad shows at the bottom right of the screen when you touch a control, or after one second. Keyboard shortcuts with ⌘ work as before.
+Hold either ⌘ and put one finger on the trackpad. The whole pad shows at the bottom right of the screen when you touch a control, or after you hold the key for 600 ms. You can change this delay in Settings, General. Keyboard shortcuts with ⌘ work as before.
 
 The first config has these parts, unless an app has its own:
 

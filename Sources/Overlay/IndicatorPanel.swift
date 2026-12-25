@@ -4,18 +4,18 @@ import SwiftUI
 
 /// The floating panel that shows what the pad does. It stays on the screen that has the cursor when the pad opens.
 public final class IndicatorPanel: PadIndicator {
-    /// How long the key is held, without a use of the pad, before the whole pad appears. A shortcut takes less.
-    private static let padDelay = Duration.milliseconds(1000)
-
     public var style: IndicatorStyle
+    /// How long the key is held, without a use of the pad, before the whole pad appears.
+    public var padDelay: Duration
 
     private let model = IndicatorModel()
     private var panel: ClickThroughPanel?
     private var fade: Task<Void, Never>?
     private var delayedAppearance: Task<Void, Never>?
 
-    public init(style: IndicatorStyle) {
+    public init(style: IndicatorStyle, padDelay: Duration) {
         self.style = style
+        self.padDelay = padDelay
     }
 
     public func show(_ event: PadEvent, level: Double?) {
@@ -76,7 +76,7 @@ public final class IndicatorPanel: PadIndicator {
         panel.orderFrontRegardless()
         guard style == .pad else { return }
         delayedAppearance = Task {
-            try? await Task.sleep(for: Self.padDelay)
+            try? await Task.sleep(for: padDelay)
             guard !Task.isCancelled else { return }
             appear()
         }

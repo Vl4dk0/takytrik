@@ -27,6 +27,7 @@ private func config(_ parts: String) throws -> Config {
         "apps": [{"app": "a.b", "buttons": [], "left": null, "shapes": {"Dot": null}}]
         """
     )
+    #expect(original.padDelay == 600)
     let layout = try Config(data: original.fileData()).apps[0].layout
     #expect(layout == Layout(buttons: [], left: .off, shapes: ["Dot": .off]))
     #expect(try Config(data: original.fileData()) == original)
@@ -114,7 +115,7 @@ func mistakesNameTheirPlace(parts: String, message: String) {
             data: Data(
                 """
                 {
-                  "version": 1, "key": [], "indicator": "none",
+                  "version": 1, "key": [], "indicator": "none", "padDelay": -50,
                   "shapes": {"Dot": {"samples": ["1,1 2,2"]}},
                   "everything": {"buttons": [{"action": "edit.copy", "width": 0}], "shapes": {"Ring": "edit.copy"}},
                   "apps": [
@@ -136,6 +137,7 @@ func mistakesNameTheirPlace(parts: String, message: String) {
     #expect(
         error?.problems.map(\.description) == [
             "key: needs at least one key",
+            "padDelay: must be from 0 to 5000",
             #"shapes["Dot"].samples: needs at least 3 samples, found 1"#,
             "everything.buttons[0].width: must be more than 0",
             #"everything.shapes["Ring"]: no shape has this name"#,
@@ -155,6 +157,9 @@ func mistakesNameTheirPlace(parts: String, message: String) {
     #expect(definitions["namedSlider"]?["enum"] as? [String] == NamedSlider.allCases.map(\.rawValue))
     #expect(keys["enum"] as? [String] == PadKey.allCases.map(\.rawValue))
     #expect(properties["indicator"]?["enum"] as? [String] == IndicatorStyle.allCases.map(\.rawValue))
+    #expect(properties["padDelay"]?["minimum"] as? Int == Config.padDelayRange.lowerBound)
+    #expect(properties["padDelay"]?["maximum"] as? Int == Config.padDelayRange.upperBound)
+    #expect(properties["padDelay"]?["default"] as? Int == Config.defaultPadDelay)
 }
 
 @Test func everyIconExists() {
