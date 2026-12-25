@@ -147,6 +147,18 @@ private struct FixedEngine: GestureEngine {
         #expect(core.needsPointerTap(at: 2.5) == false)
     }
 
+    /// The wait for the button counts from the release of the key, also when a shortcut closed the pad before.
+    @Test func aButtonReleaseFollowsItsPressAfterAShortcut() {
+        var core = makeCore(.block)
+        press(&core)
+        #expect(core.pointer(.down(button: 0), at: 1) == .block)
+        core.keyTyped(at: 1.5)
+        #expect(core.needsPointerTap(at: 2.4) == true)
+        release(&core, at: 2.4)
+        #expect(core.needsPointerTap(at: 3.3) == true)
+        #expect(core.pointer(.up(button: 0), at: 3.3) == .block)
+    }
+
     @Test func aReleaseThatNobodySawDoesNotEatTheNextOne() {
         var core = makeCore(.block)
         press(&core)
