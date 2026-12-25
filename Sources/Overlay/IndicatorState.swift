@@ -1,6 +1,5 @@
 import CoreGraphics
 import PadModel
-import PadViews
 
 /// What the indicator shows during one hold, built from the pad events.
 struct IndicatorState {
@@ -14,7 +13,7 @@ struct IndicatorState {
     }
 
     var layout = ResolvedLayout()
-    var pad = PadView.builtInSize
+    var pad = PadGeometry.builtInSize
     var mark: Mark?
 
     /// Applies an event. Returns how long the mark stays before it fades, or `nil` while the finger is down.

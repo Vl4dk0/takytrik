@@ -4,9 +4,6 @@ import SwiftUI
 /// The pad as a drawing, with the parts of a layout in their real proportions. It fills the width it gets and has no
 /// background of its own: the caller puts one in the shape of `PadRim` behind it.
 public struct PadView: View {
-    /// The sensor of a 14-inch MacBook Pro in millimetres.
-    public static let builtInSize = CGSize(width: 124.8, height: 76.8)
-
     private let layout: ResolvedLayout
     private let highlighted: PadGeometry.Zone?
     private let size: CGSize
@@ -18,7 +15,7 @@ public struct PadView: View {
     public init(
         layout: ResolvedLayout,
         highlighted: PadGeometry.Zone? = nil,
-        size: CGSize = PadView.builtInSize,
+        size: CGSize = PadGeometry.builtInSize,
         level: Double? = nil,
         finger: CGPoint? = nil,
         stroke: [CGPoint] = []
@@ -35,7 +32,7 @@ public struct PadView: View {
         GeometryReader { proxy in
             let drawing = PadDrawing(geometry: PadGeometry(size: size, layout: layout), in: proxy.size)
             ZStack(alignment: .topLeading) {
-                ForEach(drawing.zones, id: \.self) { zone in
+                ForEach(drawing.geometry.zones, id: \.self) { zone in
                     if let frame = drawing.frame(of: zone) {
                         PadZone(
                             layout: layout,
@@ -52,11 +49,12 @@ public struct PadView: View {
                     }
                 }
 
-                StrokeShape(points: stroke.map(drawing.point))
+                StrokeShape(points: stroke, pad: size)
                     .stroke(
                         PadPalette.highlight,
                         style: StrokeStyle(lineWidth: 12 * drawing.unit, lineCap: .round, lineJoin: .round)
                     )
+                    .padding(drawing.rim)
                     .allowsHitTesting(false)
 
                 if let finger {

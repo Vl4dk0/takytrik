@@ -12,6 +12,8 @@ public struct PadGeometry: Sendable, Hashable {
         case middle
     }
 
+    /// The sensor of a 14-inch MacBook Pro.
+    public static let builtInSize = CGSize(width: 124.8, height: 76.8)
     public static let buttonHeight = 14.0
     public static let sliderWidth = 10.0
 
@@ -47,6 +49,12 @@ public struct PadGeometry: Sendable, Hashable {
         middle = CGRect(x: left, y: bottom, width: innerWidth, height: sideHeight - bottom)
     }
 
+    /// The zones that the layout uses, buttons first.
+    public var zones: [Zone] {
+        buttons.indices.map { .button($0) } + Edge.allCases.filter { sliders[$0] != nil }.map { .slider($0) }
+            + [.middle]
+    }
+
     /// The zone of a point. The sensor can report a finger slightly outside the pad, so the nearest zone counts.
     public func zone(at point: CGPoint) -> Zone {
         if let row = buttons.first, point.y >= row.minY {
@@ -56,5 +64,13 @@ public struct PadGeometry: Sendable, Hashable {
         if point.x >= middle.maxX, sliders[.right] != nil { return .slider(.right) }
         if point.y < middle.minY, sliders[.bottom] != nil { return .slider(.bottom) }
         return .middle
+    }
+
+    /// Where a point of a pad is in a view that the pad fills. y of the view grows downwards.
+    public static func point(_ millimetres: CGPoint, on pad: CGSize, in view: CGRect) -> CGPoint {
+        CGPoint(
+            x: view.minX + millimetres.x / pad.width * view.width,
+            y: view.maxY - millimetres.y / pad.height * view.height
+        )
     }
 }

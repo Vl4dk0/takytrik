@@ -10,10 +10,9 @@ struct ShapeCard: View {
     let pad: CGSize
 
     var body: some View {
-        let scale = Self.width / pad.width
-        StrokeShape(points: points.map { CGPoint(x: $0.x * scale, y: (pad.height - $0.y) * scale) })
+        StrokeShape(points: points, pad: pad)
             .stroke(PadPalette.highlight, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
-            .frame(width: Self.width, height: pad.height * scale)
+            .frame(width: Self.width, height: Self.width / pad.width * pad.height)
             .modifier(IndicatorSurface(cornerRadius: 28))
             .accessibilityHidden(true)
     }

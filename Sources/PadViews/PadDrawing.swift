@@ -6,30 +6,23 @@ public struct PadDrawing {
     /// The width of the reference drawing in its own units.
     nonisolated static let referenceWidth = 964.0
 
-    let geometry: PadGeometry
+    public let geometry: PadGeometry
     /// Points per unit of the reference drawing.
     public let unit: Double
+    /// The width of the frame around the sensor.
+    let rim: Double
     /// The part of the view inside the rim, which stands for the sensor.
     let surface: CGRect
 
     public init(geometry: PadGeometry, in view: CGSize) {
         self.geometry = geometry
         unit = view.width / Self.referenceWidth
-        surface = CGRect(origin: .zero, size: view).insetBy(dx: 16 * unit, dy: 16 * unit)
+        rim = 16 * unit
+        surface = CGRect(origin: .zero, size: view).insetBy(dx: rim, dy: rim)
     }
 
     func point(_ millimetres: CGPoint) -> CGPoint {
-        CGPoint(
-            x: surface.minX + millimetres.x / geometry.size.width * surface.width,
-            y: surface.maxY - millimetres.y / geometry.size.height * surface.height
-        )
-    }
-
-    /// The zones the layout uses, buttons first.
-    public var zones: [PadGeometry.Zone] {
-        geometry.buttons.indices.map { .button($0) }
-            + PadModel.Edge.allCases.filter { geometry.sliders[$0] != nil }.map { .slider($0) }
-            + [.middle]
+        PadGeometry.point(millimetres, on: geometry.size, in: surface)
     }
 
     /// The drawn frame of a zone, or `nil` for one the layout does not use.

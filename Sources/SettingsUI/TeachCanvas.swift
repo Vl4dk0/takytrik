@@ -1,4 +1,5 @@
 import PadModel
+import PadViews
 import SwiftUI
 
 /// The pad during teaching: the collected samples faint, the stroke under the finger bright.
@@ -10,11 +11,8 @@ struct TeachCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            let scale = size.width / pad.width
             func path(_ points: [CGPoint]) -> Path {
-                var path = Path()
-                path.addLines(points.map { CGPoint(x: $0.x * scale, y: size.height - $0.y * scale) })
-                return path
+                StrokeShape(points: points, pad: pad).path(in: CGRect(origin: .zero, size: size))
             }
             let style = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
             // One layer, so that many samples on top of each other stay as faint as one.

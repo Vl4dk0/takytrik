@@ -17,7 +17,7 @@ struct PadCanvas: View {
             let drawing = drawing(of: layout, in: proxy.size)
             let preview = self.drawing(of: arranged(layout), in: proxy.size)
             ZStack(alignment: .topLeading) {
-                ForEach(drawing.zones, id: \.self) { zone in
+                ForEach(drawing.geometry.zones, id: \.self) { zone in
                     let isDragged = drag.map { zone == .button($0.source) } ?? false
                     if let frame = isDragged ? drawing.frame(of: zone) : preview.frame(of: place(of: zone)) {
                         PadPart(
@@ -45,7 +45,7 @@ struct PadCanvas: View {
                 }
             }
         }
-        .aspectRatio(PadView.builtInSize.width / PadView.builtInSize.height, contentMode: .fit)
+        .aspectRatio(PadGeometry.builtInSize.width / PadGeometry.builtInSize.height, contentMode: .fit)
         .background {
             PadRim().fill(PadPalette.pad).strokeBorder(.white.opacity(0.25), lineWidth: 2)
         }
@@ -60,7 +60,7 @@ struct PadCanvas: View {
     }
 
     private func drawing(of layout: ResolvedLayout, in size: CGSize) -> PadDrawing {
-        PadDrawing(geometry: PadGeometry(size: PadView.builtInSize, layout: layout), in: size)
+        PadDrawing(geometry: PadGeometry(size: PadGeometry.builtInSize, layout: layout), in: size)
     }
 
     /// The layout as it is after a drop.
@@ -100,7 +100,7 @@ struct PadCanvas: View {
     }
 
     private func moveSelection(_ direction: MoveCommandDirection, in layout: ResolvedLayout) {
-        let zones = drawing(of: layout, in: PadView.builtInSize).zones
+        let zones = PadGeometry(size: PadGeometry.builtInSize, layout: layout).zones
         let step = direction == .right || direction == .down ? 1 : -1
         guard let current = model.selectedZone.flatMap(zones.firstIndex) else {
             return model.select(step > 0 ? zones[0] : zones[zones.count - 1])

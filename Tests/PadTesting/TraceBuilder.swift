@@ -6,7 +6,7 @@ import PadModel
 ///
 ///     TraceBuilder().hold().touch(20, 70).wait(0.1).lift().release().events
 public struct TraceBuilder {
-    public static let pad = CGSize(width: 124.8, height: 76.8)
+    public static let pad = PadGeometry.builtInSize
     private static let framesPerSecond = 100.0
 
     public private(set) var events: [InputEvent] = []

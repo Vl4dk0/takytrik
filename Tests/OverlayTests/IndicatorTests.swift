@@ -29,7 +29,7 @@ import Testing
     }
     let slider = state(everything, [(.sliderBegan(.left, .named(.brightness)), 0.8)])
     let button = state(everything, [(.buttonTouched(1), nil)])
-    var drawn: [(PadEvent, Double?)] = [(.strokeBegan(pad: PadView.builtInSize), nil)]
+    var drawn: [(PadEvent, Double?)] = [(.strokeBegan(pad: PadGeometry.builtInSize), nil)]
     drawn += circle.map { (.strokeMoved($0), nil) }
     let matched = state(everything, drawn + [(.shapeMatched("Circle", .named(.missionControl)), nil)])
     let unknown = state(everything, drawn + [(.shapeUnknown, nil)])
@@ -85,7 +85,7 @@ import Testing
     guard case .button(3, button) = state.mark else { return #expect(Bool(false), "the button is gone") }
 
     // A press without a drawing leaves nothing behind.
-    _ = state.apply(.strokeBegan(pad: PadView.builtInSize), level: nil)
+    _ = state.apply(.strokeBegan(pad: PadGeometry.builtInSize), level: nil)
     _ = state.apply(.cancelled, level: nil)
     #expect(state.mark == nil)
 }

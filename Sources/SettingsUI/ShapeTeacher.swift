@@ -37,7 +37,7 @@ public final class ShapeTeacher {
     /// The points of the drawing in progress.
     private(set) var stroke: [CGPoint] = []
     /// Size of the pad in millimetres, as of the last drawing.
-    private(set) var pad = CGSize(width: 124.8, height: 76.8)
+    private(set) var pad = PadGeometry.builtInSize
     private(set) var refusal: Refusal?
     /// A hold is on and no drawing began in it.
     private var isHoldUnused = false

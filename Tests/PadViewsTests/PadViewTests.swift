@@ -10,10 +10,10 @@ import Testing
         sliders: [.left: .named(.volume), .right: .named(.brightness), .bottom: .named(.zoom)]
     )
     let drawing = PadDrawing(
-        geometry: PadGeometry(size: PadView.builtInSize, layout: layout),
+        geometry: PadGeometry(size: PadGeometry.builtInSize, layout: layout),
         in: CGSize(width: 964, height: 593)
     )
-    let frames = try drawing.zones.map { try #require(drawing.frame(of: $0)) }
+    let frames = try drawing.geometry.zones.map { try #require(drawing.frame(of: $0)) }
     for (index, frame) in frames.enumerated() {
         #expect(drawing.surface.insetBy(dx: -0.5, dy: -0.5).contains(frame))
         #expect(frames.dropFirst(index + 1).allSatisfy { !$0.intersects(frame) })
