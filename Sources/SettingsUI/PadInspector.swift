@@ -7,7 +7,7 @@ struct PadInspector: View {
         let app = model.app
         let layout = model.config.resolved(for: app)
         Form {
-            switch model.part {
+            switch model.selection {
             case .button(let index) where index < layout.buttons.count:
                 ButtonInspector(model: model, index: index, row: layout.buttons)
                     .id("\(app ?? "") \(index)")
@@ -18,7 +18,7 @@ struct PadInspector: View {
                 } else {
                     LayoutInspector(model: model)
                 }
-            case .shapes:
+            case .middle:
                 ShapesInspector(model: model)
             default:
                 LayoutInspector(model: model)

@@ -7,7 +7,7 @@ struct SliderMenu: View {
     let edge: PadModel.Edge
 
     var body: some View {
-        if model.app != nil, case .set(let slider) = model.config.everything[edge] {
+        if model.app != nil, let slider = model.config.resolved(for: nil).sliders[edge] {
             Button("From Everything: \(slider.label)") { model.useSliderOfEverything(edge) }
             Divider()
         }

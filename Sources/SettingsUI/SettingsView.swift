@@ -26,7 +26,6 @@ public struct SettingsView: View {
                 }
                 Tab("Shapes", systemImage: "scribble", value: SettingsModel.Tab.shapes) {
                     ShapesTab(model: model, teacher: teacher)
-                        .disabled(model.isReadOnly)
                 }
                 Tab("General", systemImage: "gear", value: SettingsModel.Tab.general) {
                     GeneralTab(model: model)

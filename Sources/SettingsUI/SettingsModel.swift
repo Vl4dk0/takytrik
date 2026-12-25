@@ -9,17 +9,10 @@ public final class SettingsModel {
         case pad, shapes, general
     }
 
-    /// The part of the pad that the inspector edits.
-    enum Part: Hashable {
-        /// Position in the row, from the left.
-        case button(Int)
-        case slider(PadModel.Edge)
-        case shapes
-    }
-
     let file: ConfigFile
     var tab = Tab.pad
-    var part: Part?
+    /// The part of the pad that the inspector edits.
+    var selection: PadGeometry.Zone?
     /// Why the last write failed.
     var failure: String?
     var notice: Notice?
@@ -37,7 +30,7 @@ public final class SettingsModel {
         get { config.apps.contains { $0.app == chosenApp } ? chosenApp : nil }
         set {
             chosenApp = newValue
-            part = nil
+            selection = nil
         }
     }
 
@@ -47,74 +40,83 @@ public final class SettingsModel {
     var undoableEdit: Edit? { isReadOnly ? nil : history.undoable(in: config) }
     var redoableEdit: Edit? { isReadOnly ? nil : history.redoable(in: config) }
 
-    /// `name` completes "Undo …" in the menu. `notice` tells about an edit that takes something away.
-    /// `isTyping` joins the edit with the one before it when both have the same name and place.
+    /// `name` completes "Undo …" in the menu. `end` is what the window shows after the edit, if that is another place.
+    /// `notice` tells about an edit that takes something away. `isTyping` joins the edit with the one before it when
+    /// both have the same name and place.
     func edit(
-        _ name: String = "Change Settings",
+        _ name: String,
+        endingAt end: Edit.Place? = nil,
         notice: String? = nil,
         isTyping: Bool = false,
         _ change: (inout Config) -> Void
     ) {
-        self.notice = nil
-        let place = Edit.Place(tab: tab, app: app, part: part)
-        var before = config
-        let isSaved = attempt {
-            try file.edit { config in
-                before = config
-                change(&config)
+        report {
+            if try save(name, endingAt: end ?? place, isTyping: isTyping, change), let notice {
+                self.notice = Notice(text: notice, offersUndo: true)
             }
         }
-        guard isSaved, before != config else { return }
-        history.record(Edit(name: name, place: place, before: before, after: config), isTyping: isTyping)
-        self.notice = notice.map { Notice(text: $0, offersUndo: true) }
+    }
+
+    /// Throws when the shape was not saved, so that the caller keeps the samples.
+    func teach(_ name: String, _ samples: [Stroke]) throws {
+        notice = nil
+        try save("Teach \(name)", endingAt: place) { $0.shapes[name] = Shape(samples: samples) }
     }
 
     func undo() {
-        guard let edit = undoableEdit, replace(edit.after, with: edit.before) else { return }
-        history.stepBack()
-        show(edit.place)
-        part = edit.place.part
+        guard let edit = undoableEdit else { return }
+        report {
+            try file.replace(edit.after, with: edit.before)
+            history.stepBack()
+            show(edit.start)
+        }
     }
 
     func redo() {
-        guard let edit = redoableEdit, replace(edit.before, with: edit.after) else { return }
-        history.stepForward()
-        show(edit.place)
+        guard let edit = redoableEdit else { return }
+        report {
+            try file.replace(edit.before, with: edit.after)
+            history.stepForward()
+            show(edit.end)
+        }
     }
 
     func restoreLastGood() {
-        attempt { try file.restoreLastGood() }
+        report { try file.restoreLastGood() }
     }
+
+    private var place: Edit.Place { Edit.Place(tab: tab, app: app, selection: selection) }
 
     private func show(_ place: Edit.Place) {
         tab = place.tab
         app = place.app
+        selection = place.selection
     }
 
-    /// The file can hold a change by hand that has not been reported. Such a change stays.
-    private func replace(_ expected: Config, with next: Config) -> Bool {
-        notice = nil
-        var isExpected = false
-        let isSaved = attempt {
-            try file.edit { config in
-                isExpected = config == expected
-                if isExpected { config = next }
-            }
-        }
-        if isSaved, !isExpected {
-            notice = Notice(text: "The config file was changed outside this window, so it stays as it is.")
-        }
-        return isSaved && isExpected
-    }
-
+    /// Returns whether the config is another one afterwards.
     @discardableResult
-    private func attempt(_ write: () throws -> Void) -> Bool {
+    private func save(
+        _ name: String, endingAt end: Edit.Place, isTyping: Bool = false, _ change: (inout Config) -> Void
+    ) throws -> Bool {
+        var after = config
+        change(&after)
+        let edit = Edit(name: name, before: config, after: after, start: place, end: end)
+        try file.replace(edit.before, with: after)
+        show(end)
+        guard edit.before != after else { return false }
+        history.record(edit, isTyping: isTyping)
+        return true
+    }
+
+    /// Tells the user why a write did not happen.
+    private func report(_ write: () throws -> Void) {
+        notice = nil
         do {
             try write()
-            return true
+        } catch let error as ConfigFile.ChangedOutside {
+            notice = Notice(text: error.localizedDescription)
         } catch {
             failure = error.localizedDescription
-            return false
         }
     }
 }

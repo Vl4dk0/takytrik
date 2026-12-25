@@ -10,6 +10,8 @@ struct TeachSheet: View {
     /// Of the sheet, which is a window of its own and takes the keyboard from the settings window.
     @Environment(\.controlActiveState) private var windowState
     @State private var name = ""
+    /// Why the last Save failed.
+    @State private var failure: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -51,6 +53,12 @@ struct TeachSheet: View {
                 )
                 .foregroundStyle(.orange)
             }
+            if let failure {
+                Label("The shape was not saved. \(failure)", systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+                    .lineLimit(6)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -62,11 +70,7 @@ struct TeachSheet: View {
         }
         .padding()
         .frame(width: 440)
-        .onAppear {
-            var kept: [Stroke] = []
-            if case .addExamples(let name) = lesson { kept = model.config.shapes[name]?.samples ?? [] }
-            teacher.start(replacing: lesson.shape, among: model.config.shapes, keeping: kept)
-        }
+        .onAppear { teacher.start(lesson, among: model.config.shapes) }
         .onChange(of: windowState, initial: true) { teacher.isTeaching = windowState == .key }
         .onDisappear { teacher.isTeaching = false }
     }
@@ -141,7 +145,11 @@ struct TeachSheet: View {
     private var isTaken: Bool { lesson.shape == nil && model.config.shapes[finalName] != nil }
 
     private func save() {
-        model.edit { $0.shapes[finalName] = Shape(samples: teacher.samples) }
-        dismiss()
+        do {
+            try model.teach(finalName, teacher.samples)
+            dismiss()
+        } catch {
+            failure = error.localizedDescription
+        }
     }
 }

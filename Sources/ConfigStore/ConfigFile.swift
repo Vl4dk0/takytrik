@@ -38,13 +38,19 @@ public final class ConfigFile {
         if let failure { self.error = failure }
     }
 
-    /// Changes the config and saves it. The file stays untouched while it has an error.
-    public func edit(_ change: (inout Config) -> Void) throws {
+    /// The file does not hold the config that was to be replaced.
+    public struct ChangedOutside: LocalizedError {
+        public var errorDescription: String? {
+            "The config file was changed outside this window, so it stays as it is."
+        }
+    }
+
+    /// Saves `next`, which was made from `current`. Any other content of the file stays, and so does a broken file.
+    public func replace(_ current: Config, with next: Config) throws {
         // A change by hand may not have been reported yet, and must not be overwritten.
         reload()
         if let error { throw error }
-        var next = config
-        change(&next)
+        guard config == current else { throw ChangedOutside() }
         guard next != config else { return }
         let problems = next.problems + Self.iconProblems(in: next)
         guard problems.isEmpty else { throw ConfigError(problems: problems) }

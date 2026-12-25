@@ -20,7 +20,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     draw(line, on: teacher)
     #expect(teacher.samples.isEmpty)
 
-    teacher.start(replacing: nil, among: [:])
+    teacher.start(.newShape, among: [:])
     draw(line, on: teacher)
     #expect(teacher.samples.isEmpty, "another window has the keyboard")
     teacher.isTeaching = true
@@ -33,7 +33,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     let samples = Array(repeating: Stroke(points: line), count: 5)
     #expect(teacher.samples == samples)
 
-    teacher.start(replacing: "Line", among: [:], keeping: samples)
+    teacher.start(.addExamples("Line"), among: ["Line": Shape(samples: samples)])
     draw(line, on: teacher)
     for _ in 0..<2 {
         teacher.removeLast()
@@ -45,7 +45,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     let shapes = Config.initial.shapes
     let circle = try #require(shapes["Circle"]).samples
     let teacher = ShapeTeacher()
-    teacher.start(replacing: nil, among: shapes)
+    teacher.start(.newShape, among: shapes)
     teacher.isTeaching = true
     draw([CGPoint(x: 40, y: 30), CGPoint(x: 43, y: 30)], on: teacher)
     #expect(teacher.refusal == .tooSmall && teacher.samples.isEmpty)
@@ -55,7 +55,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
     draw((0...20).map { CGPoint(x: 40 + Double($0) * 2, y: 30) }, on: teacher)
     #expect(teacher.refusal == .different && teacher.samples.count == 1)
 
-    teacher.start(replacing: "Circle", among: shapes)
+    teacher.start(.startOver("Circle"), among: shapes)
     draw(circle[0].points, on: teacher)
     #expect(teacher.similarShape == nil)
 }
@@ -65,7 +65,7 @@ private func draw(_ points: [CGPoint], on teacher: ShapeTeacher) {
         points: [(6, 72), (70, 72), (70, 10), (6, 10), (6, 70)].map { CGPoint(x: $0.0, y: $0.1) }
     )
     let teacher = ShapeTeacher()
-    teacher.start(replacing: nil, among: [:])
+    teacher.start(.newShape, among: [:])
     teacher.isTeaching = true
     var engine = PadGestureEngine(layout: Config.initial.resolved(for: nil))
     func run(_ input: TraceBuilder) {

@@ -9,7 +9,7 @@ struct ButtonInspector: View {
     var body: some View {
         let app = model.app.map(AppInfo.init)
         let button = row[index]
-        let isInherited = app != nil && model.config.layout(for: model.app).buttons == nil
+        let isInherited = model.config.inheritedZones(for: model.app).contains(.button(index))
         Section("\(button.label), button \(index + 1) of \(row.count)") {
             if isInherited, let app { InheritedRow(app: app.name, copied: "these buttons") }
             LabeledContent("Action") {
@@ -17,20 +17,9 @@ struct ButtonInspector: View {
                     model.changeButton(index, "Action") { $0.action = action }
                 }
             }
-            TextField(
-                "Label",
-                text: Binding {
-                    button.customLabel ?? ""
-                } set: { label in
-                    // A field also reports its text when it only gets or loses the keyboard.
-                    guard label != button.customLabel ?? "" else { return }
-                    model.changeButton(index, "Label", isTyping: true) {
-                        $0.customLabel = label.isEmpty ? nil : label
-                    }
-                },
-                prompt: Text(button.action.label)
-            )
-            .textFieldStyle(.roundedBorder)
+            LabelField(label: button.customLabel, automatic: button.action.label) { label in
+                model.changeButton(index, "Label", isTyping: true) { $0.customLabel = label }
+            }
             LabeledContent("Icon") {
                 IconField(icon: button.customIcon, automatic: button.action.icon) { icon in
                     model.changeButton(index, "Icon") { $0.customIcon = icon }
@@ -61,7 +50,7 @@ struct ButtonInspector: View {
             UseEverythingSection(
                 title: "Use the Buttons of Everything",
                 consequence: "Replaces the whole row of \(app.name) (\(names(row))) with "
-                    + "\(names(model.config.row(for: nil))).",
+                    + "\(names(model.config.resolved(for: nil).buttons)).",
                 action: model.useButtonsOfEverything
             )
         }

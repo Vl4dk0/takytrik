@@ -17,8 +17,9 @@ struct EditHistory {
         undone = []
         // A change by hand lies between, and no earlier step can go past it.
         if let last = done.last, last.after != edit.before { done = [] }
-        if isTyping, let last = done.last, last.name == edit.name, last.place == edit.place {
-            done[done.count - 1] = Edit(name: last.name, place: last.place, before: last.before, after: edit.after)
+        if isTyping, let last = done.last, last.name == edit.name, last.start == edit.start {
+            done[done.count - 1] = Edit(
+                name: last.name, before: last.before, after: edit.after, start: last.start, end: edit.end)
         } else {
             done.append(edit)
         }

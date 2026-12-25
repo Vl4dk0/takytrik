@@ -74,7 +74,9 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
     try FileManager.default.createSymbolicLink(at: link, withDestinationURL: dotfile)
     let file = ConfigFile(folder: folder)
 
-    try file.edit { $0.indicator = .pad }
+    var edited = file.config
+    edited.indicator = .pad
+    try file.replace(file.config, with: edited)
     #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == dotfile.path)
     #expect(try Config(data: Data(contentsOf: dotfile)).indicator == .pad)
 
@@ -94,7 +96,7 @@ private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation 
     let file = ConfigFile(folder: folder)
     #expect(file.config.indicator == .pad)
     #expect(file.error != nil)
-    #expect(throws: ConfigError.self) { try file.edit { $0.indicator = .none } }
+    #expect(throws: ConfigError.self) { try file.replace(file.config, with: .initial) }
     #expect(try Data(contentsOf: url) == broken)
 
     try file.restoreLastGood()
