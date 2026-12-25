@@ -91,3 +91,102 @@ extension Layout: Codable {
         }
     }
 }
+
+/// A layout that is active while its app is in front.
+public struct AppLayout: Sendable, Hashable, Identifiable {
+    /// Bundle ID.
+    public var app: String
+    public var layout: Layout
+
+    public var id: String { app }
+
+    public init(app: String, layout: Layout = Layout()) {
+        self.app = app
+        self.layout = layout
+    }
+}
+
+extension AppLayout: Codable {
+    private enum AppKey: String, CodingKey {
+        case app
+    }
+
+    public init(from decoder: any Decoder) throws {
+        app = try decoder.container(keyedBy: AppKey.self).decode(String.self, forKey: .app)
+        layout = try Layout(
+            from: decoder.strictContainer(keyedBy: Layout.CodingKeys.self, alsoAllowing: [AppKey.app.rawValue])
+        )
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: AppKey.self)
+        try container.encode(app, forKey: .app)
+        try layout.encode(to: encoder)
+    }
+}
+
+/// A button in the top row. Its label and icon come from the action unless it has its own.
+public struct PadButton: Sendable, Hashable, Codable {
+    public var action: Action
+    public var customLabel: String?
+    /// SF Symbol name.
+    public var customIcon: String?
+    /// Share of the row relative to the other buttons. Only rows of up to `Layout.maxSizedButtons` have widths.
+    public var width: Double?
+
+    public init(_ action: Action, label: String? = nil, icon: String? = nil, width: Double? = nil) {
+        self.action = action
+        customLabel = label
+        customIcon = icon
+        self.width = width
+    }
+
+    public var label: String { customLabel ?? action.label }
+    public var icon: String { customIcon ?? action.icon }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+        case action, width
+        case customLabel = "label"
+        case customIcon = "icon"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
+        action = try container.decode(Action.self, forKey: .action)
+        customLabel = try container.decodeIfPresent(String.self, forKey: .customLabel)
+        customIcon = try container.decodeIfPresent(String.self, forKey: .customIcon)
+        width = try container.decodeIfPresent(Double.self, forKey: .width)
+    }
+}
+
+/// One part of a layout. In the config file an absent key inherits and `null` is off.
+public enum Slot<Value: Sendable & Hashable>: Sendable, Hashable {
+    /// Takes the value from Everything. In Everything itself it means off.
+    case inherit
+    case off
+    case set(Value)
+
+    func resolved(over base: Slot) -> Value? {
+        switch (self, base) {
+        case (.set(let value), _), (.inherit, .set(let value)): value
+        case (.off, _), (.inherit, .off), (.inherit, .inherit): nil
+        }
+    }
+}
+
+extension KeyedDecodingContainer {
+    func decodeSlot<Value: Decodable>(_ type: Value.Type, forKey key: Key) throws -> Slot<Value> {
+        guard contains(key) else { return .inherit }
+        return try decodeNil(forKey: key) ? .off : .set(decode(type, forKey: key))
+    }
+}
+
+extension KeyedEncodingContainer {
+    mutating func encodeSlot<Value: Encodable>(_ slot: Slot<Value>, forKey key: Key) throws {
+        switch slot {
+        case .inherit: break
+        case .off: try encodeNil(forKey: key)
+        case .set(let value): try encode(value, forKey: key)
+        }
+    }
+}
