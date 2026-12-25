@@ -14,9 +14,8 @@ public struct InputEvent: Sendable, Hashable {
     public enum Kind: Sendable, Hashable {
         /// All keys that open the pad are down.
         case holdBegan
+        /// One of the keys is up, or another key was typed, so the hold is a keyboard shortcut.
         case holdEnded
-        /// Another key was typed while the pad was open, so the hold is a keyboard shortcut.
-        case keyTyped
         /// The trackpad or a mouse button went down.
         case pressed
         case touches(TouchFrame)

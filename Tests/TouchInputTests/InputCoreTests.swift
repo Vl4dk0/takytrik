@@ -79,19 +79,19 @@ private struct FixedEngine: GestureEngine {
         core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 2)
         core.modifierChanged(other, flags: ownFlags, isSecureInput: false, at: 3)
         core.modifierChanged(other, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 4)
-        #expect(log.all == [.holdBegan, .keyTyped])
+        #expect(log.all == [.holdBegan, .holdEnded])
         core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 5)
         core.modifierChanged(own, flags: ownFlags.union(otherFlags), isSecureInput: false, at: 6)
         core.modifierChanged(own, flags: otherFlags, isSecureInput: false, at: 7)
         core.modifierChanged(other, flags: [], isSecureInput: false, at: 8)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded])
+        #expect(log.all == [.holdBegan, .holdEnded])
 
         core.modifierChanged(other, flags: otherFlags, isSecureInput: false, at: 9)
         #expect(core.heldKeys == [other])
         // An action lifts the key, so only the keyboard itself reports the release.
         core.sawSyntheticKey(at: 10)
         core.keyReleased(other, at: 10.1)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan, .holdEnded])
+        #expect(log.all == [.holdBegan, .holdEnded, .holdBegan, .holdEnded])
     }
 
     @Test func aShortcutClosesThePadUntilTheNextHold() {
@@ -103,7 +103,7 @@ private struct FixedEngine: GestureEngine {
         #expect(core.needsPointerTap(at: 2) == false)
         release(&core, at: 3)
         press(&core, at: 4)
-        #expect(log.all == [.holdBegan, .keyTyped, .holdEnded, .holdBegan])
+        #expect(log.all == [.holdBegan, .holdEnded, .holdBegan])
     }
 
     @Test func aMissedReleaseEndsTheHoldButAFakeLiftDoesNot() {
@@ -145,6 +145,18 @@ private struct FixedEngine: GestureEngine {
         #expect(core.pointer(.moved, at: 2.5) == .pass)
         #expect(core.pointer(.up(button: 0), at: 2.5) == .block)
         #expect(core.needsPointerTap(at: 2.5) == false)
+    }
+
+    /// The wait for the button counts from the release of the key, also when a shortcut closed the pad before.
+    @Test func aButtonReleaseFollowsItsPressAfterAShortcut() {
+        var core = makeCore(.block)
+        press(&core)
+        #expect(core.pointer(.down(button: 0), at: 1) == .block)
+        core.keyTyped(at: 1.5)
+        #expect(core.needsPointerTap(at: 2.4) == true)
+        release(&core, at: 2.4)
+        #expect(core.needsPointerTap(at: 3.3) == true)
+        #expect(core.pointer(.up(button: 0), at: 3.3) == .block)
     }
 
     @Test func aReleaseThatNobodySawDoesNotEatTheNextOne() {

@@ -27,7 +27,7 @@ public actor SystemActionRunner: ActionRunner {
 
     /// Lifts every modifier key that is down. An app that was killed can leave behind a Command that it pressed.
     public static func liftAll() {
-        liftQueue.async { EventPoster.post(KeyPlan.lift(Set(EventPoster.heldModifiers().map(\.key)), stillDown: [])) }
+        liftQueue.async { EventPoster.post(KeyPlan.lift(Set(EventPoster.heldModifiers()), stillDown: [])) }
     }
 
     /// Posting asks macOS for the permission, which can block.
@@ -106,11 +106,19 @@ public actor SystemActionRunner: ActionRunner {
         case .lastApp:
             post { switcher.step(forward: true, holding: $0) }
             post { switcher.commit(holding: $0) }
-        case .copy, .paste, .cut, .undo, .redo, .selectAll, .newTab, .closeTab, .nextTab, .reopenTab, .back,
-            .forward, .reload:
-            if let stroke = Shortcuts.stroke(for: action) {
-                await type(stroke)
-            }
+        case .copy: await type(.command("c"))
+        case .paste: await type(.command("v"))
+        case .cut: await type(.command("x"))
+        case .undo: await type(.command("z"))
+        case .redo: await type(KeyStroke([.cmd, .shift], .character("z")))
+        case .selectAll: await type(.command("a"))
+        case .newTab: await type(.command("t"))
+        case .closeTab: await type(.command("w"))
+        case .nextTab: await type(KeyStroke([.ctrl], .special(.tab)))
+        case .reopenTab: await type(KeyStroke([.cmd, .shift], .character("t")))
+        case .back: await type(.command("["))
+        case .forward: await type(.command("]"))
+        case .reload: await type(.command("r"))
         }
     }
 
@@ -135,15 +143,10 @@ public actor SystemActionRunner: ActionRunner {
         }
     }
 
-    /// Posts a plan for the modifiers that are down, and presses those it lifted again if a hand still holds them.
-    private func post(_ plan: ([ModifierKey]) -> KeyPlan) {
+    /// Posts a plan for the modifiers that are down.
+    private func post(_ plan: ([HoldKey]) -> KeyPlan) {
         let held = EventPoster.heldModifiers().filter { $0 != switcher.ownKey }
-        let heldKeys = Set(held.map(\.key))
-        keys.beginUse(of: heldKeys)
-        let plan = plan(held)
-        EventPoster.post(plan.events)
-        EventPoster.post(plan.restoring(down: keys.areDown(heldKeys), of: held))
-        keys.endUse(of: heldKeys)
+        keys.carryOut(plan, holding: held, post: EventPoster.post)
     }
 
     private func type(_ stroke: KeyStroke) async {

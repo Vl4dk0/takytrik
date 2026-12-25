@@ -4,8 +4,8 @@ import PadModel
 /// Puts events into the system's input stream, tagged so that the app's own taps ignore them.
 enum EventPoster {
     /// Modifier keys that are down. The system counts posted events too, so read it before posting a plan.
-    static func heldModifiers() -> [ModifierKey] {
-        ModifierKey.all.filter { CGEventSource.keyState(.hidSystemState, key: $0.code) }
+    static func heldModifiers() -> [HoldKey] {
+        HoldKey.postable.filter { CGEventSource.keyState(.hidSystemState, key: $0.keyCode) }
     }
 
     static func post(_ events: [KeyEvent]) {
