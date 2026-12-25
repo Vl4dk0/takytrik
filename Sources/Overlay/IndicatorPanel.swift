@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import PadModel
 import SwiftUI
 
@@ -65,6 +66,77 @@ public final class IndicatorPanel {
             withAnimation(wait.end == .fade ? .easeOut(duration: 0.25) : nil) {
                 update { $0.endWait() }
             }
+        }
+    }
+}
+
+/// Lets the content of the panel follow the state.
+@Observable
+final class IndicatorModel {
+    var state: IndicatorState
+
+    init(state: IndicatorState) {
+        self.state = state
+    }
+}
+
+/// A clear window above full-screen apps that takes neither clicks nor the keyboard.
+final class ClickThroughPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    /// AppKit asks this undocumented method how to draw glass, and frosts it in a window that is not key. Without the
+    /// answer the indicator only looks inactive.
+    @objc func _hasActiveAppearance() -> Bool { true }
+
+    init(content: some View) {
+        super.init(
+            contentRect: CGRect(x: 0, y: 0, width: 520, height: 400),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        level = .statusBar
+        collectionBehavior = [
+            .canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle,
+        ]
+        ignoresMouseEvents = true
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        hidesOnDeactivate = false
+        animationBehavior = .none
+        let host = NSHostingView(rootView: content)
+        host.sizingOptions = []
+        contentView = host
+    }
+}
+
+/// The indicator in the bottom right corner of the clear panel. The padding leaves room for the shadow of the glass.
+struct PanelContent: View {
+    let model: IndicatorModel
+
+    var body: some View {
+        // Glass cannot sample other glass, so the card and the pill under it share a container.
+        GlassEffectContainer(spacing: 0) {
+            if model.state.presence == .visible {
+                IndicatorView(state: model.state)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+}
+
+/// The content of the panel for one state.
+struct IndicatorView: View {
+    let state: IndicatorState
+
+    var body: some View {
+        switch state.style {
+        case .small: SmallIndicator(state: state)
+        case .pad: PadIndicatorView(state: state)
+        case .none: EmptyView()
         }
     }
 }
