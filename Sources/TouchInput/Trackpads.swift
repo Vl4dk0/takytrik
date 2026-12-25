@@ -23,7 +23,7 @@ final class Trackpads: Sendable {
     // Used on `queue` only.
     private nonisolated(unsafe) var devices: [MultitouchFramework.Device] = []
     private nonisolated(unsafe) var list: CFArray?
-    private nonisolated(unsafe) var notifications: IONotificationPortRef?
+    private nonisolated(unsafe) var notifications: (port: IONotificationPortRef, iterators: [io_iterator_t])?
     private nonisolated(unsafe) var pendingRestart: DispatchWorkItem?
 
     init(
@@ -50,7 +50,10 @@ final class Trackpads: Sendable {
         FrameReceivers.removeAll()
         queue.async { [self] in
             pendingRestart?.cancel()
-            if let notifications { IONotificationPortDestroy(notifications) }
+            if let notifications {
+                notifications.iterators.forEach { IOObjectRelease($0) }
+                IONotificationPortDestroy(notifications.port)
+            }
             notifications = nil
             close()
         }
@@ -143,9 +146,8 @@ final class Trackpads: Sendable {
 
     private func watchConnections() {
         guard notifications == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
-        notifications = port
         IONotificationPortSetDispatchQueue(port, queue)
-        for kind in [kIOFirstMatchNotification, kIOTerminatedNotification] {
+        let iterators = [kIOFirstMatchNotification, kIOTerminatedNotification].map { kind in
             var iterator: io_iterator_t = 0
             let status = IOServiceAddMatchingNotification(
                 port,
@@ -162,7 +164,9 @@ final class Trackpads: Sendable {
             )
             if status != KERN_SUCCESS { log.error("no news about connected trackpads: \(status)") }
             drain(iterator)
+            return iterator
         }
+        notifications = (port, iterators)
     }
 }
 
