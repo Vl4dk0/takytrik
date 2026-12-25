@@ -63,3 +63,49 @@ public struct PadDrawing {
         )
     }
 }
+
+/// The outline of the drawn pad.
+public nonisolated struct PadRim: InsettableShape {
+    private var inset = 0.0
+
+    public init() {}
+
+    public func path(in rect: CGRect) -> Path {
+        let radius = 55 * rect.width / PadDrawing.referenceWidth
+        return RoundedRectangle(cornerRadius: radius - inset, style: .continuous)
+            .path(in: rect.insetBy(dx: inset, dy: inset))
+    }
+
+    public func inset(by amount: CGFloat) -> PadRim {
+        var copy = self
+        copy.inset += amount
+        return copy
+    }
+}
+
+/// A path drawn on a pad, in a view that the pad fills.
+public nonisolated struct StrokeShape: SwiftUI.Shape {
+    /// Millimetres on the pad.
+    private let points: [CGPoint]
+    private let pad: CGSize
+
+    public init(points: [CGPoint], pad: CGSize) {
+        self.points = points
+        self.pad = pad
+    }
+
+    public func path(in rect: CGRect) -> Path {
+        Path { $0.addLines(points.map { PadGeometry.point($0, on: pad, in: rect) }) }
+    }
+}
+
+/// The colours of the pad and the indicator. The parts are translucent, so they suit glass and a solid pad.
+public enum PadPalette {
+    public static let highlight = Color(red: 0.235, green: 0.486, blue: 0.961)
+    /// A solid pad, which is dark in either appearance.
+    public static let pad = Color(red: 0.110, green: 0.110, blue: 0.122)
+
+    static let hairline = Color.primary.opacity(0.10)
+    static let middle = Color.primary.opacity(0.08)
+    static let control = Color.primary.opacity(0.12)
+}
