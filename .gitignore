@@ -4,3 +4,4 @@ DerivedData/
 App/Info.plist
 Local.xcconfig
 xcuserdata/
+dist/
