@@ -26,10 +26,7 @@ final class PadSession {
     private let monitor: TouchMonitor
     private let runner: SystemActionRunner
     private let indicator: IndicatorPanel
-    /// The layout that the events of the hold belong to.
-    @ObservationIgnored private var layout = ResolvedLayout()
-    /// No action runs in the rest of a hold that taught a shape.
-    @ObservationIgnored private var isLesson = false
+    @ObservationIgnored private var gate = EventGate()
     @ObservationIgnored private var events: Task<Void, Never>?
     @ObservationIgnored private var updates: [Task<Void, Never>] = []
 
@@ -66,43 +63,22 @@ final class PadSession {
             ?? file.config.resolved(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 
-    private func handle(_ timed: TimedPadEvent) async {
-        switch timed.event {
-        case .opened(let next):
-            layout = next
-            isLesson = false
-        case .layoutChanged(let next):
-            layout = next
-        default:
-            break
-        }
-        if teacher.isTeaching { isLesson = true }
-        if isLesson { return await teach(timed.event) }
-
-        var event = timed.event(at: ProcessInfo.processInfo.systemUptime)
-        let current = frontLayout
-        if layout != current {
-            // The app in front changed, and the engine does not know it.
-            monitor.setLayout(current)
-            event = event?.withoutAction
-        }
-        guard let event else { return }
-        if case .named(let action) = event.action, action.isScreenshot {
-            await indicator.hide()
-            _ = await runner.perform(event)
-        } else {
-            let level = await runner.perform(event)
-            indicator.show(event, level: level)
-        }
-    }
-
-    private func teach(_ event: PadEvent) async {
-        teacher.handle(event)
-        // The lesson can begin during a hold, whose slider and indicator have to end.
-        switch event {
-        case .sliderEnded: _ = await runner.perform(event)
-        case .closed: indicator.show(event, level: nil)
-        default: break
+    private func handle(_ event: TimedPadEvent) async {
+        let steps = gate.steps(
+            for: event,
+            now: ProcessInfo.processInfo.systemUptime,
+            frontLayout: frontLayout,
+            isTeaching: teacher.isTeaching
+        )
+        var level: Double?
+        for step in steps {
+            switch step {
+            case .useLayout(let layout): monitor.setLayout(layout)
+            case .teach(let event): teacher.handle(event)
+            case .hideIndicator: await indicator.hide()
+            case .perform(let event): level = await runner.perform(event)
+            case .show(let event): indicator.show(event, level: level)
+            }
         }
     }
 

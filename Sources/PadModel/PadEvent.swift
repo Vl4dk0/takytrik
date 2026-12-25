@@ -31,23 +31,3 @@ public enum PadEvent: Sendable, Hashable {
     /// A touched button or a stroke ended without a result.
     case cancelled
 }
-
-extension PadEvent {
-    /// The action that a button or a shape runs.
-    public var action: Action? {
-        switch self {
-        case .buttonFired(_, let action): action
-        case .shapeMatched(_, let action): action
-        default: nil
-        }
-    }
-
-    /// What remains of the event when its action must not run. A slide that began always gets its end.
-    public var withoutAction: PadEvent? {
-        switch self {
-        case .buttonFired, .shapeMatched: .cancelled
-        case .sliderMoved: nil
-        default: self
-        }
-    }
-}
